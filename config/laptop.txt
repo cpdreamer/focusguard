@@ -30,4 +30,4 @@ allow d2iu2dftbiv4tu.cloudfront.net
 allow d33t3feuq4nq4o.cloudfront.net
 allow d39gruykpz085o.cloudfront.net
 # 2026-11-29 Devin "Computer" tab (live desktop iframe)
-allow ide.devinapps.com
+allow devinapps.com
