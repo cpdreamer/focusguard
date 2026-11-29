@@ -21,3 +21,5 @@ allow ckeditor.com
 allow kasandbox.org
 allow act.org
 allow oktacdn.com
+# 2026-11-29 Devin "Computer" tab (live desktop iframe)
+allow ide.devinapps.com
