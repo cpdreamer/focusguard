@@ -64,7 +64,6 @@
 2026-11-26 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
 2026-11-27 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
 2026-11-29 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
-2026-11-30 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
 2026-12-01 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
 2026-12-02 21:00 | SAT R&W 40 min | One module, review mistakes; stop at 21:40
 2026-12-03 21:00 | SAT Math 40 min | One Bluebook math module, timing only; stop at 21:40
@@ -73,7 +72,6 @@
 2026-11-27 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
 2026-11-28 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
 2026-11-29 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
-2026-11-30 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
 2026-12-01 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
 2026-12-02 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
 2026-12-03 21:40 | SAT vocab 15 min | 20 words from a top-300 SAT word list (Quizlet), write a one-line sentence for each miss; stop at 21:55
