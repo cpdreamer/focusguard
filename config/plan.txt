@@ -67,3 +67,4 @@
 2026-12-01 15:00 | Arabic kholle text prep — CDI | Prepare the text; stop at 16:00
 2026-12-01 16:00 | Arabic kholle | Go
 2026-12-01 17:00 | SAT R&W module (laptop, hotspot) — empty class; fallback: start Bluebook where hotspot works, then CDI | One module + review mistakes; stop at 18:30
+2026-12-01 20:30 | Maths DM, continue (paper) — empty classroom | Next exercise; stop at 22:00
