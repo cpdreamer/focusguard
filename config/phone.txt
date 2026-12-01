@@ -23,3 +23,5 @@ allow act.org
 allow oktacdn.com
 # 2026-11-30 user request: Computer tab (live desktop) is an unfiltered browser -> removed
 unallow devinapps.com
+# 2026-12-01 user request (note: phone escrow issue posting to api.github.com stops working; 72h reveal is local and unaffected)
+unallow github.com
