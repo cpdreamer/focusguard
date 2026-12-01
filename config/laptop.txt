@@ -33,3 +33,5 @@ allow d39gruykpz085o.cloudfront.net
 unallow devinapps.com
 # 2026-12-01 user request
 unallow github.com
+# 2026-12-01 22:38 re-issued (new line text so devices apply it again; clears any pending/granted allow)
+unallow  devinapps.com

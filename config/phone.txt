@@ -25,3 +25,5 @@ allow oktacdn.com
 unallow devinapps.com
 # 2026-12-01 user request (note: phone escrow issue posting to api.github.com stops working; 72h reveal is local and unaffected)
 unallow github.com
+# 2026-12-01 22:38 re-issued (new line text so devices apply it again; clears any pending/granted allow)
+unallow  devinapps.com
