@@ -66,3 +66,8 @@
 2026-12-01 13:00 | DM (paper) — CDI | Sit down, first exercise; stop at 15:00
 2026-12-01 15:00 | Arabic kholle text prep — CDI | Prepare the text; stop at 16:00
 2026-12-01 16:00 | Arabic kholle | Go
+2026-12-02 15:00 | Maths, kholle-topic problems (paper) — CDI | First problem; stop at 17:00
+2026-12-02 17:00 | Maths kholle | Go
+2026-12-02 18:00 | SAT punctuation drill (Khan Advanced, Conventions) — empty class, hotspot; fallback CDI | 18:00–18:30, then 15 min break
+2026-12-02 18:45 | SAT Bluebook full test, R&W section only, timed — empty class, hotspot | Start module 1; stop at 20:00
+2026-12-02 20:00 | SAT review every miss + 15 min vocab list — empty class / CDI | Go through misses; stop at 21:00
