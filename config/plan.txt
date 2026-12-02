@@ -71,3 +71,6 @@
 2026-12-02 18:00 | SAT punctuation drill (Khan Advanced, Conventions) — empty class, hotspot; fallback CDI | 18:00–18:30, then 15 min break
 2026-12-02 18:45 | SAT Bluebook full test, R&W section only, timed — empty class, hotspot | Start module 1; stop at 20:00
 2026-12-02 20:00 | SAT review every miss + 15 min vocab list — empty class / CDI | Go through misses; stop at 21:00
+2026-12-03 06:00 | Microsoft account: SMS password-reset retry; if ok, family.microsoft.com → remove limits — home | Open account.live.com/password/reset
+2026-12-03 10:00 | Laptop reset: if 06:00 failed, ask CDI/IT to write the Windows 11 USB (8 GB key) — school | Ask at first break
+2026-12-03 18:00 | SAT practice, Bluebook R&W timed section, only if the laptop is back — empty class, hotspot | Start module 1
