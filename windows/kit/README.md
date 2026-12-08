@@ -19,6 +19,13 @@ name` → reachable at the first window start at least 8 h later, refused outrig
 matches, at most 8 waiting at once. Nothing can shorten that. `block.cmd name` blocks a site
 immediately and for good; `fg.cmd unallow name` drops it from the allow list immediately.
 
+Since 8 Dec 2026 the shipped `allowlist.txt` deliberately leaves out **GitHub/GitLab, SoundCloud and
+every AI assistant except Devin** (`devin.ai`, `cognition.ai`): they were holes. They are not blocked,
+just absent, so `allow.cmd github.com` still works through the window like any other name. The AI
+front ends that live under names the list needs (`gemini.google.com`, `aistudio.google.com`,
+`copilot.microsoft.com`, `copilot.cloud.microsoft`…) cannot be left out that way and are block rules
+instead (no window). `raw.githubusercontent.com` stays reachable: the lists come from there.
+
 **Blocklist** (`setup.ps1 -Mode blocklist`): the phone's behaviour, everything opens unless listed.
 The mode is written once at setup; a later run may switch blocklist → allow-only, never back.
 
@@ -112,7 +119,7 @@ shows what a name would get).
 ## Install (10 minutes)
 
 Prerequisites: Windows 10 (1809+) or 11, Home or Pro; you are currently administrator; internet on.
-Back up your files first (OneDrive / Drive / USB) — the only early exit is a full reinstall.
+Back up your files first (OneDrive / Drive / USB) — the only early exit is `stop.cmd` (24 h later, see below) or a full reinstall.
 
 1. Extract the kit zip somewhere, e.g. `Téléchargements\FocusGuard-Windows`.
    Open `allowlist.txt` in Notepad and add your school portal, school mail and any site you need
@@ -162,6 +169,22 @@ not hold. The laptop holds it: `escrow.cmd seal` stores it DPAPI-sealed next to 
 before; `escrow.cmd cancel` drops the request any time until then; every seal/request/cancel/release
 is appended to `state\escrow-events.txt`, which the report channel forwards, so a request is seen.
 At the unlock date it is released with the admin password. `status` shows the state.
+
+## Stopping it (24 h, no password, no code)
+
+`stop.cmd` (standard user) asks FocusGuard to stop. **24 hours later** the service itself undoes
+everything, as SYSTEM, with nothing to type: your account is in Administrators again (from
+`state\original-admins.txt`), the admin password is also written to `UNLOCKED - admin password.txt`
+as a spare, browser policies, blocked programs (IFEO), frozen applications (SRP), firewall rules,
+adapter DNS and the recovery menu go back to normal, the release task is removed, and the service
+sets itself to manual start and stops. The files stay in `C:\Program Files\FocusGuard`; `setup.cmd`
+(any account, UAC) re-arms with a fresh commitment, `remove.cmd` deletes the rest.
+
+Until the 24 h are over nothing changes, and `stop.cmd cancel` drops the request at any moment.
+`stop.cmd status` (or `status`) shows the countdown. A second `stop.cmd` does not restart the clock.
+Every request, cancel and release is appended to `state\stop-events.txt` (forwarded by the report
+channel), so a request is seen the minute it is made. This is independent of the unlock date and of
+the phone escrow: it exists so that the way out is slow and visible, never a password hunt.
 
 ## When the date comes
 
@@ -239,6 +262,7 @@ independent writers: the service, and a SYSTEM scheduled task that retries hourl
 | `setup.ps1` / `setup.cmd` | one-shot installer / updater (admin); the .cmd only avoids the execution-policy error |
 | `remove.ps1` | complete uninstaller (admin, i.e. `FocusGuardAdmin` before the date) |
 | `release.ps1` | SYSTEM scheduled task: second writer of the password file at the date |
+| `stop.cmd` (= `FocusGuardDns.exe stop`) | ask / cancel the 24 h stop (drop box `extend\stop-request.txt`); state in `state\stop-due.txt`, `stopped.txt`, log in `stop-events.txt` |
 | `escrow.cmd` (= `FocusGuardDns.exe escrow`) | seal / request / cancel the phone reset-protection password (drop box `extend\escrow-request.txt`, 72 h delay, logged) |
 | `extend.cmd` (= `FocusGuardDns.exe extend`) | push the date later as a standard user (drop box `extend\request.txt`, only later dates accepted); `extend.ps1` is the same front end for PowerShell |
 | `allow.cmd` (= `FocusGuardDns.exe allow`) | standard user asks for a name (drop box `extend\allow-request.txt`); lands at the first window start ≥ 8 h later unless a block rule matches; state in `state\allow-pending.txt` / `allow-granted.txt` |

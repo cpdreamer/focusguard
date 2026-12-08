@@ -74,7 +74,7 @@ $State       = Join-Path $Dir 'state'
 $Kit         = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ExtendDir   = Join-Path $Dir 'extend'
 $KitFiles    = @('FocusGuardDns.exe', 'blocked.exe', 'FocusGuardDns.cs', 'FocusGuardBlocked.cs', 'lists.txt', 'allowlist.txt', 'remove.ps1', 'remove.cmd', 'release.ps1',
-                 'extend.ps1', 'extend.cmd', 'allow.ps1', 'allow.cmd', 'block.ps1', 'block.cmd', 'fg.ps1', 'fg.cmd', 'escrow.cmd', 'README.md')
+                 'extend.ps1', 'extend.cmd', 'allow.ps1', 'allow.cmd', 'block.ps1', 'block.cmd', 'fg.ps1', 'fg.cmd', 'escrow.cmd', 'stop.cmd', 'README.md')
 $ModeFile    = Join-Path $State 'mode.txt'
 $WindowFile  = Join-Path $State 'window.txt'
 $AppPathsFile = Join-Path $State 'app-paths.txt'
@@ -232,6 +232,10 @@ $alreadyInstalled = $null -ne $svc
 # possible with admin rights, i.e. as FocusGuardAdmin after the previous date - so this can only
 # ever extend, never shorten, a running commitment.
 $recommit = $alreadyInstalled -and ($Until -or $PSBoundParameters.ContainsKey('Days'))
+if ($alreadyInstalled -and -not $recommit -and (Test-Path (Join-Path $State 'stopped.txt'))) {
+    Step "The previous installation was stopped with stop.cmd - re-arming with a fresh $Days-day commitment"
+    $recommit = $true
+}
 if ($recommit) {
     Step "Existing installation found - recommitting with a new unlock date (the old service is replaced after confirmation)"
     $alreadyInstalled = $false
@@ -297,7 +301,8 @@ if ($Mode -eq 'allowonly') {
 Write-Host "   - your account ($meName) becomes a STANDARD user: no installing system software, no changing DNS/proxy/firewall/time,"
 Write-Host "     no uninstalling, no 'Réinitialiser ce PC' from the login screen."
 Write-Host "   - the only administrator is '$AdminUser'; its password exists nowhere readable until the date above."
-Write-Host "   - the only ways out before then: reinstall Windows from a USB stick (everything wiped), or an unknown bug."
+Write-Host "   - the way out: stop.cmd. It takes effect 24 h after you ask, not before, and stop.cmd cancel takes it back"
+Write-Host "     until then. Nothing faster exists except reinstalling Windows from a USB stick."
 Write-Host "   - make sure your files are backed up (OneDrive/Drive/USB) and Windows updates are done. Chrome/Edge stay; Firefox/Opera/Brave get blocked."
 Write-Host ""
 if (-not $Yes) {
@@ -315,7 +320,7 @@ if ($recommit) {
     # (sites blocked for good) and the downloaded lists stay
     foreach ($f in @('admin.sealed', 'admin.plain', 'unlock-date.txt', 'released.flag', 'window.txt', 'app-paths.txt',
                      'unallowed.txt', 'browsers-off.txt', 'app-block.txt', 'allow-pending.txt', 'allow-granted.txt', 'config-seen.txt',
-                     'escrow.sealed', 'escrow-label.txt', 'escrow-due.txt')) { Remove-Item (Join-Path $State $f) -Force -ErrorAction SilentlyContinue }
+                     'escrow.sealed', 'escrow-label.txt', 'escrow-due.txt', 'stop-due.txt', 'stopped.txt', 'stop-events.txt')) { Remove-Item (Join-Path $State $f) -Force -ErrorAction SilentlyContinue }
     Remove-Item (Join-Path $Dir 'UNLOCKED - admin password.txt') -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $Dir 'ESCROW - phone reset account.txt') -Force -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $ExtendDir '*') -Force -ErrorAction SilentlyContinue

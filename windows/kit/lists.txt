@@ -35,6 +35,9 @@ doc-solus.fr
 codeforces.com
 wikipedia.org
 wikimedia.org
+bourrigan.fr
+alain.troesch.free.fr
+bsb.univ-paris3.fr
 oisd.nl
 raw.githubusercontent.com
 [block]
@@ -1544,6 +1547,15 @@ fling.com
 passion.com
 alt.com
 xmatch.com
+gemini.google.com
+aistudio.google.com
+bard.google.com
+notebooklm.google.com
+labs.google.com
+copilot.microsoft.com
+copilot.cloud.microsoft
+m365.cloud.microsoft
+sydney.bing.com
 invisiproxy.com
 blockaway.io
 proxysite.one
@@ -2117,9 +2129,6 @@ https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/doh-vpn-pr
 [optionalSources]
 https://raw.githubusercontent.com/cpdreamer/focusguard/main/lists/extra-block.txt
 [urlBlocklist]
-# the whole google.com family is closed in the browser (web search lives on www.google.com, which the
-# account needs at DNS level); [urlAllowlist] reopens the services one by one
-google.com
 google.com/search?tbm=isch
 google.com/search?tbm=vid
 google.com/search?udm=2
@@ -2498,6 +2507,7 @@ hidester.com
 4everproxy.com
 blockaway.net
 plainproxies.com
+google.com
 [urlAllowlist]
 accounts.google.com
 myaccount.google.com

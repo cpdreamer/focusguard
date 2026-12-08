@@ -2,6 +2,17 @@
 # Same syntax as the generated sections. Candidates for the phone's next round.
 
 [block]
+# AI assistants hosted under otherwise-allowed names (google.com, cloud.microsoft): off-listing is impossible,
+# so they are blocked outright (8 Dec 2026). ChatGPT/Claude/GitHub/SoundCloud are simply off allowlist.txt instead.
+gemini.google.com
+aistudio.google.com
+bard.google.com
+notebooklm.google.com
+labs.google.com
+copilot.microsoft.com
+copilot.cloud.microsoft
+m365.cloud.microsoft
+sydney.bing.com
 # Marketplace image CDNs: shopping keeps working, listings are text-only (a poster on eBay is a picture feed).
 i.ebayimg.com
 ir.ebaystatic.com
@@ -218,3 +229,8 @@ sites.google.com
 shell.cloud.google.com
 console.cloud.google.com
 idx.google.com
+
+[urlBlocklist]
+# the whole google.com family is closed in the browser (web search lives on www.google.com, which the
+# account needs at DNS level); [urlAllowlist] reopens the services one by one (commit f60f6d0, kept here so export does not lose it)
+google.com

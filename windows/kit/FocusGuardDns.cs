@@ -799,15 +799,23 @@ namespace FocusGuard
             try { File.WriteAllText(ExtendResultFile, result); } catch { }
         }
 
+        /// Decrypts the sealed admin password (SYSTEM DPAPI, so only the service can) into the
+        /// release file. Used by the fixed date and by StopRequest.
+        public static void WriteRelease(string headline, string instructions)
+        {
+            if (File.Exists(ReleaseFile) || !File.Exists(SealedFile)) return;
+            var plain = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(SealedFile), null, DataProtectionScope.CurrentUser));
+            File.WriteAllText(ReleaseFile,
+                headline + "\r\n\r\n" +
+                "Administrator account: " + Enforcer.AdminUser + "\r\n" +
+                "Password: " + plain + "\r\n\r\n" + instructions);
+        }
+
         public static void ReleaseIfDue()
         {
             var due = UnlockDateUtc();
             if (due == null || DateTime.UtcNow < due.Value || File.Exists(ReleaseFile) || !File.Exists(SealedFile)) return;
-            var plain = Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(SealedFile), null, DataProtectionScope.CurrentUser));
-            File.WriteAllText(ReleaseFile,
-                "FocusGuard commitment ended on " + due.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") + ".\r\n\r\n" +
-                "Administrator account: " + Enforcer.AdminUser + "\r\n" +
-                "Password: " + plain + "\r\n\r\n" +
+            WriteRelease("FocusGuard commitment ended on " + due.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm") + ".",
                 "To remove the blocker: sign out, sign in as " + Enforcer.AdminUser + ", right-click remove.ps1 in " + Dir + " -> Run with PowerShell.\r\n" +
                 "To keep it: do nothing. Blocking stays on until you remove it.\r\n");
             Log.I("unlock date reached; admin password released");
@@ -815,6 +823,103 @@ namespace FocusGuard
         }
     }
 
+
+    // ------------------------------------------------------------------------------------------
+    // Stop: the plain way out (8 Dec 2026). stop.cmd asks; DelayHours later the service itself undoes
+    // the whole lock (Enforcer.Release: admin rights back, filter, policies, SRP, IFEO, firewall,
+    // recovery menu) and switches itself off. No password, no code, nothing to type on the day.
+    // stop.cmd cancel drops the request any time before. The kit stays installed; setup.cmd re-arms.
+    // Independent of the fixed unlock date and of the phone escrow; every step is in stop-events.txt.
+    // ------------------------------------------------------------------------------------------
+    public static class StopRequest
+    {
+        public const int DelayHours = 24;
+        public static string DueFile { get { return Path.Combine(TimeLock.StateDir, "stop-due.txt"); } }
+        public static string DoneFile { get { return Path.Combine(TimeLock.StateDir, "stopped.txt"); } }
+        public static string EventsFile { get { return Path.Combine(TimeLock.StateDir, "stop-events.txt"); } }
+        public static string RequestFile { get { return Path.Combine(TimeLock.ExtendDir, "stop-request.txt"); } }
+        public static string ResultFile { get { return Path.Combine(TimeLock.ExtendDir, "stop-result.txt"); } }
+        const string Stamp = "yyyy-MM-dd'T'HH:mm:ss'Z'";
+
+        public static bool IsDone { get { return File.Exists(DoneFile); } }
+        public static DateTime? DueUtc()
+        {
+            if (!File.Exists(DueFile)) return null;
+            DateTime d;
+            if (!DateTime.TryParseExact(File.ReadAllText(DueFile).Trim(), Stamp, CultureInfo.InvariantCulture,
+                                        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out d)) return null;
+            return d;
+        }
+        static string Local(DateTime utc) { return utc.ToLocalTime().ToString("ddd yyyy-MM-dd HH:mm"); }
+        public static void Event(string what)
+        {
+            try { File.AppendAllText(EventsFile, DateTime.UtcNow.ToString(Stamp) + "  " + what + "\r\n"); } catch { }
+            Log.I("stop: " + what);
+        }
+
+        /// Service side of stop.cmd: one word in extend\stop-request.txt, one line back in stop-result.txt.
+        public static void ApplyIfRequested()
+        {
+            if (!File.Exists(RequestFile)) return;
+            string result;
+            try
+            {
+                var cmd = File.ReadAllText(RequestFile).Trim().ToLowerInvariant();
+                var due = DueUtc();
+                if (cmd == "request")
+                {
+                    if (IsDone) result = "OK FocusGuard is already stopped (setup.cmd re-arms it)";
+                    else if (due != null) result = "OK already requested: FocusGuard stops on " + Local(due.Value) + ". stop.cmd cancel keeps it.";
+                    else
+                    {
+                        var at = DateTime.UtcNow.AddHours(DelayHours);
+                        File.WriteAllText(DueFile, at.ToString(Stamp));
+                        Event("STOP REQUESTED - due " + at.ToString(Stamp));
+                        result = "OK requested. FocusGuard switches itself off on " + Local(at) + ", not before. Nothing changes until then. stop.cmd cancel takes it back.";
+                    }
+                }
+                else if (cmd == "cancel")
+                {
+                    if (IsDone) result = "REFUSED too late: FocusGuard is already stopped. setup.cmd re-arms it.";
+                    else if (due == null) result = "OK nothing was requested";
+                    else { File.Delete(DueFile); Event("stop request cancelled"); result = "OK cancelled. FocusGuard stays on."; }
+                }
+                else result = "REFUSED unknown command '" + cmd + "' (request / cancel)";
+            }
+            catch (Exception e) { result = "REFUSED " + e.Message; }
+            try { File.Delete(RequestFile); } catch { }
+            File.WriteAllText(ResultFile, result + "\r\n");
+        }
+
+        /// Runs the teardown once the request has aged DelayHours. True when it ran (once per commitment).
+        public static bool ExecuteIfDue(Action teardown)
+        {
+            if (IsDone) return false;
+            var due = DueUtc();
+            if (due == null || DateTime.UtcNow < due.Value) return false;
+            Event("delay over - releasing the laptop");
+            teardown();
+            File.WriteAllText(DoneFile, DateTime.UtcNow.ToString(Stamp));
+            try { File.Delete(DueFile); } catch { }
+            Event("STOPPED - nothing is enforced any more; setup.cmd re-arms");
+            return true;
+        }
+
+        public static string StatusLine()
+        {
+            if (IsDone)
+            {
+                DateTime d; var when = File.ReadAllText(DoneFile).Trim();
+                if (DateTime.TryParseExact(when, Stamp, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out d)) when = Local(d);
+                return "stop: STOPPED on " + when + " - nothing is enforced; setup.cmd -Days N re-arms";
+            }
+            var due = DueUtc();
+            if (due == null) return "stop: not requested (stop.cmd asks; it takes effect " + DelayHours + " h later, cancellable until then)";
+            var left = due.Value - DateTime.UtcNow;
+            return "stop: REQUESTED - FocusGuard switches itself off on " + Local(due.Value) +
+                   (left <= TimeSpan.Zero ? " (any minute now)" : " (" + (int)left.TotalHours + " h " + left.Minutes + " min left)") + "; stop.cmd cancel keeps it";
+        }
+    }
 
     // ------------------------------------------------------------------------------------------
     // Escrow: a second secret (the phone's reset-protection account password) sealed like the admin
@@ -1348,18 +1453,116 @@ namespace FocusGuard
         public static Lists Lists_;
         public static AllowOnlyList AllowOnly_; // null = blocklist mode
 
+        static readonly object applyGate = new object();
         public static void Apply()
         {
-            Try("dns", ApplyDns);
-            Try("firewall", ApplyFirewall);
-            Try("policies", ApplyPolicies);
-            Try("ifeo", ApplyIfeo);
-            Try("srp", ApplySrp);
-            Try("service-config", ApplyServiceConfig);
-            Try("admin-group", CheckAdminGroup);
-            Try("recovery", ApplyRecoveryLock);
+            if (StopRequest.IsDone) return;
+            lock (applyGate)
+            {
+                if (StopRequest.IsDone) return;
+                Try("dns", ApplyDns);
+                Try("firewall", ApplyFirewall);
+                Try("policies", ApplyPolicies);
+                Try("ifeo", ApplyIfeo);
+                Try("srp", ApplySrp);
+                Try("service-config", ApplyServiceConfig);
+                Try("admin-group", CheckAdminGroup);
+                Try("recovery", ApplyRecoveryLock);
+            }
         }
         static void Try(string what, Action a) { try { a(); } catch (Exception e) { Log.W(what + ": " + e.Message); } }
+
+        // ---- Release: the mirror of Apply (and of remove.ps1 minus deleting files and the admin
+        // account), run as SYSTEM when a stop request matures. Order matters: the user's account is
+        // made administrator first, so that whatever fails afterwards can be finished by hand with
+        // remove.cmd. The admin password is also written out, as at the fixed date.
+        public static string OriginalAdminsFile { get { return Path.Combine(TimeLock.StateDir, "original-admins.txt"); } }
+        public static void Release()
+        {
+            lock (applyGate)
+            {
+                Try("release/admins", RestoreAdmins);
+                Try("release/password", delegate { TimeLock.WriteRelease("FocusGuard was stopped on request (stop.cmd) on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ".",
+                    "Your own account is administrator again; this password is a spare. To delete the FocusGuard files too: remove.cmd. To arm it again: setup.cmd -Days N.\r\n"); });
+                Try("release/policies", RemovePolicies);
+                Try("release/ifeo", RemoveIfeo);
+                Try("release/srp", delegate { Registry.LocalMachine.DeleteSubKeyTree(@"SOFTWARE\Policies\Microsoft\Windows\Safer", false); });
+                Try("release/firewall", delegate { Ps("Get-NetFirewallRule -DisplayName 'FocusGuard *' -ErrorAction SilentlyContinue | Remove-NetFirewallRule -ErrorAction SilentlyContinue"); });
+                Try("release/dns", delegate
+                {
+                    Ps("Get-NetAdapter -ErrorAction SilentlyContinue | ForEach-Object { Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ResetServerAddresses -ErrorAction SilentlyContinue }; " +
+                       "Set-DnsClientGlobalSetting -UseDevolution $true -ErrorAction SilentlyContinue");
+                    Run("ipconfig.exe", "/flushdns");
+                });
+                Try("release/recovery", delegate
+                {
+                    Run("reagentc.exe", "/enable");
+                    Run("bcdedit.exe", "/set {default} recoveryenabled Yes");
+                    Run("bcdedit.exe", "/set {default} bootstatuspolicy DisplayAllFailures");
+                    Run("bcdedit.exe", "/deletevalue {bootmgr} displaybootmenu");
+                });
+                Try("release/service", delegate
+                {
+                    foreach (var mode in new[] { "Minimal", "Network" }) Registry.LocalMachine.DeleteSubKeyTree(@"SYSTEM\CurrentControlSet\Control\SafeBoot\" + mode + @"\FocusGuardDns", false);
+                    Run("schtasks.exe", "/delete /tn FocusGuardRelease /f");
+                    Run("sc.exe", "config FocusGuardDns start= demand");
+                });
+            }
+        }
+        static string Ps(string script)
+        {
+            var o = Run("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + script.Replace("\"", "\\\"") + "\"");
+            if (!string.IsNullOrEmpty(o)) Log.I(o.Trim());
+            return o;
+        }
+        static void RestoreAdmins()
+        {
+            if (!File.Exists(OriginalAdminsFile)) { Log.W("release/admins: original-admins.txt missing - use the password in " + TimeLock.ReleaseFile); return; }
+            var o = Ps("$n = 0; foreach ($line in Get-Content '" + OriginalAdminsFile + "') { $sid = ($line -split ' ', 2)[0]; if (-not $sid) { continue }; " +
+                       "if ($sid -like '*-500') { Enable-LocalUser -SID $sid -ErrorAction SilentlyContinue; $n++; continue }; " +
+                       "try { Add-LocalGroupMember -SID 'S-1-5-32-544' -Member $sid -ErrorAction Stop; $n++ } " +
+                       "catch { if ($_.Exception.Message -match 'already') { $n++ } else { Write-Output ('could not restore ' + $line + ': ' + $_.Exception.Message) } } }; " +
+                       "Write-Output ('restored ' + $n)");
+            if (o.IndexOf("restored 0") >= 0) Log.W("release/admins: nobody restored - use the password in " + TimeLock.ReleaseFile);
+        }
+        static void DelValue(string path, string name)
+        {
+            using (var k = Registry.LocalMachine.OpenSubKey(path, true)) if (k != null) k.DeleteValue(name, false);
+        }
+        static void RemovePolicies()
+        {
+            foreach (var root in new[] { @"SOFTWARE\Policies\Google\Chrome", @"SOFTWARE\Policies\Microsoft\Edge", @"SOFTWARE\Policies\Chromium", @"SOFTWARE\Policies\BraveSoftware\Brave" })
+                Registry.LocalMachine.DeleteSubKeyTree(root, false);
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxySettingsPerUser");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\Internet Settings", "ProxyEnable");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Internet Explorer\Control Panel", "Proxy");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsConsumerFeatures");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\CloudContent", "DisableWindowsSpotlightFeatures");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests");
+            DelValue(@"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR");
+        }
+        // only entries that point at our blocked.exe; anything else under IFEO is somebody else's
+        static void RemoveIfeo()
+        {
+            using (var root = Registry.LocalMachine.OpenSubKey(IfeoRoot.TrimEnd('\\'), true))
+            {
+                if (root == null) return;
+                foreach (var sub in root.GetSubKeyNames())
+                {
+                    bool empty;
+                    using (var k = root.OpenSubKey(sub, true))
+                    {
+                        if (k == null) continue;
+                        var d = k.GetValue("Debugger") as string;
+                        if (d == null || d.IndexOf("FocusGuard", StringComparison.OrdinalIgnoreCase) < 0 || d.IndexOf("blocked.exe", StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        k.DeleteValue("Debugger", false);
+                        empty = k.ValueCount == 0 && k.SubKeyCount == 0;
+                    }
+                    if (empty) root.DeleteSubKey(sub, false);
+                }
+            }
+        }
 
         // Every adapter -> 127.0.0.1 / ::1. Standard users cannot change adapter DNS or add adapters.
         static void ApplyDns()
@@ -1810,6 +2013,7 @@ namespace FocusGuard
         public void Start()
         {
             Directory.CreateDirectory(TimeLock.StateDir);
+            if (Enforce && StopRequest.IsDone) { Log.W("stopped (state\\stopped.txt): the filter answers but nothing is enforced; setup.cmd -Days N re-arms"); Enforce = false; }
             lists = Lists.Load(listsPath);
             Enforcer.Lists_ = lists;
             Rebuild();
@@ -1838,6 +2042,12 @@ namespace FocusGuard
                 {
                     try { TimeLock.ApplyExtendIfRequested(); TimeLock.ReleaseIfDue(); Escrow.ApplyIfRequested(); Escrow.ReleaseIfDue(false); }
                     catch (Exception e) { Log.W("unlock: " + e.Message); }
+                    try
+                    {
+                        StopRequest.ApplyIfRequested();
+                        if (StopRequest.ExecuteIfDue(Enforcer.Release)) { Enforce = false; GuardService.StopSelf(); }
+                    }
+                    catch (Exception e) { Log.W("stop: " + e.Message); }
                 }
                 try { if (Requests.Process(filter)) { Rebuild(); if (Enforce) Enforcer.Apply(); } }
                 catch (Exception e) { Log.W("requests: " + e.Message); }
@@ -1874,7 +2084,15 @@ namespace FocusGuard
     public sealed class GuardService : ServiceBase
     {
         readonly Engine engine = new Engine();
-        public GuardService() { ServiceName = "FocusGuardDns"; CanStop = true; CanShutdown = true; }
+        public GuardService() { ServiceName = "FocusGuardDns"; CanStop = true; CanShutdown = true; Current = this; }
+        static GuardService Current;
+        /// Asks the SCM to stop this service (from the timer thread, so not inline).
+        public static void StopSelf()
+        {
+            var me = Current;
+            if (me == null) { Log.I("stop: console mode, staying up"); return; }
+            ThreadPool.QueueUserWorkItem(_ => { Thread.Sleep(2000); try { me.Stop(); } catch (Exception e) { Log.W("stop: " + e.Message); } });
+        }
         protected override void OnStart(string[] args) { engine.Start(); }
         protected override void OnStop() { engine.Stop(); }
         protected override void OnShutdown() { engine.Stop(); }
@@ -1899,6 +2117,7 @@ namespace FocusGuard
                 case "extend": return Extend(rest);
                 case "fg": return Fg(rest);
                 case "escrow": return EscrowCmd(rest);
+                case "stop": return StopCmd(rest);
             }
             return 1;
         }
@@ -2013,6 +2232,23 @@ namespace FocusGuard
                       .Where(n => n.Length > 0).ToList();
         }
 
+        // stop.cmd: ask / cancel. The service does the rest StopRequest.DelayHours later (StopRequest.ExecuteIfDue).
+        static int StopCmd(string[] args)
+        {
+            var sub = args.Length > 0 ? args[0].ToLowerInvariant() : "request";
+            if (sub == "cancel") return Send(StopRequest.RequestFile, StopRequest.ResultFile, new List<string> { "cancel" }, true);
+            if (sub == "status") { Console.WriteLine(StopRequest.StatusLine()); return 0; }
+            if (sub != "request") return Done(1, "usage: stop.cmd  (asks to stop; effective " + StopRequest.DelayHours + " h later)  |  stop.cmd cancel  |  stop.cmd status");
+            if (StopRequest.IsDone) return Done(0, StopRequest.StatusLine());
+            if (StopRequest.DueUtc() != null) return Done(0, StopRequest.StatusLine());
+            Console.WriteLine(StopRequest.StatusLine()); Console.WriteLine();
+            Color(ConsoleColor.Yellow, "In " + StopRequest.DelayHours + " h FocusGuard switches itself off completely: your account is administrator again, the filter,");
+            Color(ConsoleColor.Yellow, "the browser policies and the frozen applications are gone. Nothing changes before then, and");
+            Color(ConsoleColor.Yellow, "stop.cmd cancel takes it back at any moment until then. Say it in the chat too; the laptop cannot.");
+            if (Ask("Type  stop  to confirm").Trim().ToLowerInvariant() != "stop") return Done(1, "Nothing sent.");
+            return Send(StopRequest.RequestFile, StopRequest.ResultFile, new List<string> { "request" }, true);
+        }
+
         static int Send(string request, string result, List<string> lines, bool status)
         {
             try { File.Delete(result); } catch { }
@@ -2075,7 +2311,7 @@ namespace FocusGuard
                         var ap = args.Length > 2 ? args[2] : Path.Combine(Path.GetDirectoryName(lp), "allowlist.txt");
                         return SelfTest.Run(lp, ap);
                     }
-                case "allow": case "block": case "extend": case "fg": case "escrow":
+                case "allow": case "block": case "extend": case "fg": case "escrow": case "stop":
                     return Cli.Run(args[0], args.Skip(1).ToArray());
                 case "status":
                     {
@@ -2084,6 +2320,7 @@ namespace FocusGuard
                                           (due != null && DateTime.UtcNow >= due.Value ? "  (reached)" : ""));
                         Console.WriteLine("password released: " + File.Exists(TimeLock.ReleaseFile));
                         Console.WriteLine(Escrow.StatusLine());
+                        Console.WriteLine(StopRequest.StatusLine());
                         var dl = HashedDomainSet.ReadFrom(Path.Combine(TimeLock.StateDir, "downloaded.bin"));
                         Console.WriteLine("downloaded blocklist: " + (dl == null ? "not yet" : dl.Count + " domains"));
                         if (FilterMode.AllowOnly())
@@ -2145,11 +2382,11 @@ namespace FocusGuard
                 "gettyimages.com", "www.gettyimages.fr", "gettyimages.co.jp", "istockphoto.com", "shutterstock.com",
                 "unsplash.com", "pexels.com", "flickr.com", "wallhaven.cc", "fr.pinterest.com", "forja.ma", "www.forja.ma",
                 "shahid.mbc.net", "weyyak.com", "koora.live", "tf1.fr", "mycanal.fr", "1xbet.com", "fmovies.example",
-                "sex.example", "some-movies.example", "casino.example", "yacine-tv.example",
+                "sex.example", "some-movies.example", "casino.example", "yacine-tv.example", "gemini.google.com", "copilot.microsoft.com",
             }) expect(h, true);
             foreach (var h in new[] {
                 "wikipedia.org", "fr.wikipedia.org", "docs.google.com", "drive.google.com", "mail.google.com", "www.gstatic.com",
-                "fonts.gstatic.com", "chat.openai.com", "chatgpt.com", "gemini.google.com", "claude.ai", "whatsapp.com",
+                "fonts.gstatic.com", "chat.openai.com", "chatgpt.com", "claude.ai", "whatsapp.com",
                 "web.whatsapp.com", "discord.com", "slack.com", "chess.com", "lichess.org", "photos.google.com", "photomath.net",
                 "essex.ac.uk", "campus.fr", "sextant.example", "stream.microsoft.com", "codeforces.com", "github.com",
                 "shahidul-university.example", "openphoto.example", "microsoft.com", "login.microsoftonline.com",
@@ -2177,6 +2414,7 @@ namespace FocusGuard
                 if ((r[2] & 0x80) == 0 || DnsMessage.FirstAddress(r, 1) == null || DnsMessage.FirstAddress(r, 1)[3] != 4) { failed++; Console.WriteLine("FAIL dns response"); }
             }
             failed += EscrowTests();
+            failed += StopTests();
             Console.WriteLine(failed == 0 ? "selftest OK" : "selftest FAILED: " + failed);
             return failed == 0 ? 0 : 1;
         }
@@ -2184,6 +2422,61 @@ namespace FocusGuard
         /// Allow-only mode against the kit's allowlist.txt: block rules still win, the allow list
         /// (with parent matching) lets school/infrastructure names through, everything else is denied.
         /// Drives the escrow drop box end to end in a scratch FOCUSGUARD_DIR.
+        static int StopTests()
+        {
+            int failed = 0;
+            Action<bool, string> check = (ok, what) => { if (!ok) { failed++; Console.WriteLine("FAIL stop: " + what); } };
+            var dir = Path.Combine(Path.GetTempPath(), "fg-stop-" + Guid.NewGuid().ToString("N"));
+            var old = Environment.GetEnvironmentVariable("FOCUSGUARD_DIR");
+            Environment.SetEnvironmentVariable("FOCUSGUARD_DIR", dir);
+            try
+            {
+                Directory.CreateDirectory(TimeLock.StateDir); Directory.CreateDirectory(TimeLock.ExtendDir);
+                int torn = 0; Action teardown = () => torn++;
+                Func<string, string> send = cmd => { File.WriteAllText(StopRequest.RequestFile, cmd); StopRequest.ApplyIfRequested(); return File.ReadAllText(StopRequest.ResultFile).Trim(); };
+                check(StopRequest.StatusLine().Contains("not requested"), "initial status");
+                check(!StopRequest.ExecuteIfDue(teardown) && torn == 0, "nothing due initially");
+                var r = send("request");
+                var due = StopRequest.DueUtc();
+                check(r.StartsWith("OK requested") && due != null, "request " + r);
+                var age = due.Value - DateTime.UtcNow;
+                check(age > TimeSpan.FromHours(StopRequest.DelayHours - 1) && age <= TimeSpan.FromHours(StopRequest.DelayHours), "due is " + StopRequest.DelayHours + " h out: " + age);
+                check(StopRequest.StatusLine().Contains("REQUESTED") && StopRequest.StatusLine().Contains("cancel"), "status requested");
+                check(!StopRequest.ExecuteIfDue(teardown) && torn == 0 && !StopRequest.IsDone, "not before the delay");
+                r = send("request");
+                check(r.StartsWith("OK already requested") && StopRequest.DueUtc() == due, "second request keeps the first due " + r);
+                r = send("cancel");
+                check(r.StartsWith("OK cancelled") && StopRequest.DueUtc() == null && !StopRequest.IsDone, "cancel " + r);
+                r = send("cancel");
+                check(r.StartsWith("OK nothing"), "cancel twice " + r);
+                r = send("bogus");
+                check(r.StartsWith("REFUSED"), "unknown command " + r);
+                check(!File.Exists(StopRequest.RequestFile), "request file consumed");
+                r = send("request");
+                check(r.StartsWith("OK requested"), "request again " + r);
+                File.WriteAllText(StopRequest.DueFile, DateTime.UtcNow.AddMinutes(-1).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"));
+                check(StopRequest.StatusLine().Contains("any minute"), "status overdue");
+                check(StopRequest.ExecuteIfDue(teardown) && torn == 1 && StopRequest.IsDone && StopRequest.DueUtc() == null, "released once due");
+                check(!StopRequest.ExecuteIfDue(teardown) && torn == 1, "never twice");
+                check(StopRequest.StatusLine().Contains("STOPPED"), "status stopped");
+                r = send("request");
+                check(r.StartsWith("OK FocusGuard is already stopped"), "request after stop " + r);
+                r = send("cancel");
+                check(r.StartsWith("REFUSED too late"), "cancel after stop " + r);
+                var ev = File.ReadAllLines(StopRequest.EventsFile);
+                check(ev.Length == 5 && ev[0].Contains("STOP REQUESTED") && ev[1].Contains("cancelled") && ev[2].Contains("STOP REQUESTED") && ev[3].Contains("delay over") && ev[4].Contains("STOPPED"), "events log: " + string.Join(" | ", ev));
+                // the stopped marker alone is the stopped state: files stay, setup removes it on re-arm
+                check(File.Exists(StopRequest.DoneFile) && Directory.Exists(TimeLock.ExtendDir), "kit state kept");
+            }
+            finally
+            {
+                Environment.SetEnvironmentVariable("FOCUSGUARD_DIR", old);
+                try { Directory.Delete(dir, true); } catch { }
+            }
+            Console.WriteLine(failed == 0 ? "ok   stop request / cancel / release" : "FAIL stop tests: " + failed);
+            return failed;
+        }
+
         static int EscrowTests()
         {
             int failed = 0;
@@ -2247,14 +2540,20 @@ namespace FocusGuard
             foreach (var h in new[] {
                 // school, chat, infrastructure, and the service's own list sources
                 "drive.google.com", "mail.google.com", "accounts.google.com", "fr.wikipedia.org", "en.m.wikipedia.org", "upload.wikimedia.org",
-                "web.whatsapp.com", "chatgpt.com", "chat.openai.com", "claude.ai", "doc-solus.fr", "app.devin.ai", "mathraining.be",
+                "web.whatsapp.com", "doc-solus.fr", "app.devin.ai", "devin.ai", "mathraining.be",
                 "login.microsoftonline.com", "outlook.office.com", "onedrive.live.com", "www.msftconnecttest.com", "download.windowsupdate.com",
                 "dl.google.com", "update.googleapis.com", "fonts.gstatic.com", "fonts.googleapis.com", "lh3.googleusercontent.com",
-                "raw.githubusercontent.com", "nsfw.oisd.nl", "github.com", "codeforces.com", "ankiweb.net", "overleaf.com",
+                "raw.githubusercontent.com", "nsfw.oisd.nl", "codeforces.com", "ankiweb.net", "overleaf.com",
                 "stackoverflow.com", "wolframalpha.com", "geogebra.org", "leetcode.com",
             }) expect(h, "allow");
             // the phone's [allow] exemptions (Discord, chess, Spotify...) do not open anything here: allowlist.txt alone decides
             foreach (var h in new[] { "discord.com", "gateway.discord.gg", "lichess.org", "chess.com", "spotify.com", "slack.com" }) expect(h, "deny");
+            // 8 Dec 2026: GitHub, the AI assistants other than Devin, SoundCloud are off the list (holes); the
+            // window can still open them. raw.githubusercontent.com stays: it is where the lists come from.
+            foreach (var h in new[] { "github.com", "gist.github.com", "api.github.com", "githubassets.com", "gitlab.com", "chatgpt.com", "chat.openai.com",
+                                      "claude.ai", "anthropic.com", "soundcloud.com", "sndcdn.com" }) expect(h, "deny");
+            // the ones living under google.com / cloud.microsoft cannot be off-listed: they are block rules (no window)
+            foreach (var h in new[] { "gemini.google.com", "aistudio.google.com", "copilot.microsoft.com", "copilot.cloud.microsoft" }) expect(h, "block");
             // search: Google stays SafeSearch-rewritten at DNS (its hosts carry the account) and is closed in
             // the browser policy below; the other engines are plain unlisted names
             expect("www.google.com", "rewrite");
@@ -2370,16 +2669,16 @@ namespace FocusGuard
                 check(f.Decide("docs.google.com").Kind == Kind.Allow, "precondition docs allowed");
                 r = Directives.Apply("unallow docs.google.com", f, w, evening, out c); f = build();
                 check(c && r.StartsWith("OK") && f.Decide("docs.google.com").Detail == "unallowed:docs.google.com" && f.Decide("x.docs.google.com").Kind == Kind.Block && f.Decide("drive.google.com").Kind == Kind.Allow, "unallow subdomain " + r + " " + f.Decide("docs.google.com"));
-                r = Directives.Apply("unallow chatgpt.com", f, w, evening, out c); f = build();
-                check(c && f.Decide("chatgpt.com").Kind == Kind.Block && f.Decide("cdn.chatgpt.com").Kind == Kind.Block, "unallow top-level");
+                r = Directives.Apply("unallow codeforces.com", f, w, evening, out c); f = build();
+                check(c && f.Decide("codeforces.com").Kind == Kind.Block && f.Decide("cdn.codeforces.com").Kind == Kind.Block, "unallow top-level");
                 List<string> ub, ua;
                 Enforcer.UrlPolicyAllowOnly(lists, f.AllowOnly, Enforcer.BrowserBlockHosts(), false, out ub, out ua);
-                check(ub.Contains("docs.google.com") && ub.Contains("chatgpt.com") && ub.Contains("wikipedia.org") && !ua.Contains("chatgpt.com") && !ua.Contains("wikipedia.org") && !ua.Contains("docs.google.com") && ua.Contains("mail.google.com"), "url policy mirrors unallow/block");
-                r = Directives.Apply("allow chatgpt.com", f, w, evening, out c);
+                check(ub.Contains("docs.google.com") && ub.Contains("codeforces.com") && ub.Contains("wikipedia.org") && !ua.Contains("codeforces.com") && !ua.Contains("wikipedia.org") && !ua.Contains("docs.google.com") && ua.Contains("mail.google.com"), "url policy mirrors unallow/block");
+                r = Directives.Apply("allow codeforces.com", f, w, evening, out c);
                 var pending = Requests.LoadPending();
-                check(!c && r.StartsWith("OK") && pending.Count == 1 && pending[0].Key == "chatgpt.com" && pending[0].Value == landing, "re-allow queued " + r);
-                check(build().Decide("chatgpt.com").Kind == Kind.Block, "queued is not yet allowed");
-                r = Directives.Apply("allow chatgpt.com", f, w, evening, out c);
+                check(!c && r.StartsWith("OK") && pending.Count == 1 && pending[0].Key == "codeforces.com" && pending[0].Value == landing, "re-allow queued " + r);
+                check(build().Decide("codeforces.com").Kind == Kind.Block, "queued is not yet allowed");
+                r = Directives.Apply("allow codeforces.com", f, w, evening, out c);
                 check(!c && r.StartsWith("OK") && Requests.LoadPending().Count == 1, "duplicate allow " + r);
                 r = Directives.Apply("allow https://new-school.example/course?x=1", f, w, evening, out c);
                 check(r.StartsWith("OK") && Requests.LoadPending().Count == 2, "allow with url syntax " + r);
@@ -2388,11 +2687,11 @@ namespace FocusGuard
                 r = Directives.Apply("allow drive.google.com", f, w, evening, out c);
                 check(r.StartsWith("OK") && r.Contains("already") && Requests.LoadPending().Count == 1, "allow already-allowed " + r);
                 // promotion: not before its time, then granted and no longer unallowed
-                check(!Requests.Promote(w) && build().Decide("chatgpt.com").Kind == Kind.Block, "promote too early");
+                check(!Requests.Promote(w) && build().Decide("codeforces.com").Kind == Kind.Block, "promote too early");
                 var p = Requests.LoadPending(); p[0] = new KeyValuePair<string, DateTime>(p[0].Key, DateTime.UtcNow.AddMinutes(-1)); Requests.SavePending(p);
                 check(Requests.Promote(w) && Requests.LoadPending().Count == 0, "promote due");
                 f = build();
-                check(f.Decide("chatgpt.com").Kind == Kind.Allow && f.Decide("cdn.chatgpt.com").Kind == Kind.Allow && !Requests.LoadUnallowed().Contains("chatgpt.com") && Requests.LoadUnallowed().Contains("docs.google.com"), "granted after window " + f.Decide("chatgpt.com"));
+                check(f.Decide("codeforces.com").Kind == Kind.Allow && f.Decide("cdn.codeforces.com").Kind == Kind.Allow && !Requests.LoadUnallowed().Contains("codeforces.com") && Requests.LoadUnallowed().Contains("docs.google.com"), "granted after window " + f.Decide("codeforces.com"));
                 // a block on a waiting name drops the request
                 Directives.Apply("allow school2.example", f, w, evening, out c);
                 Directives.Apply("block school2.example", f, w, evening, out c);
@@ -2442,7 +2741,7 @@ namespace FocusGuard
 
                 // remote config: each line applied once, tightening lines take effect
                 f = build();
-                bool ch = Requests.ApplyRemote(new[] { "# laptop", "block remote-hole.example", "blockapp game.exe", "allow chatgpt.com" }, f);
+                bool ch = Requests.ApplyRemote(new[] { "# laptop", "block remote-hole.example", "blockapp game.exe", "allow codeforces.com" }, f);
                 f = build();
                 check(ch && f.Decide("x.remote-hole.example").Kind == Kind.Block && Requests.LoadAppBlock().Contains("game.exe"), "remote applied");
                 check(!Requests.ApplyRemote(new[] { "block remote-hole.example", "blockapp game.exe" }, f), "remote lines applied once");

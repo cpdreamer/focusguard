@@ -88,14 +88,9 @@ katex.org
 hcaptcha.com
 gravatar.com
 
-# ---- chat / AI assistants ---------------------------------------------------------------------
-openai.com
-chatgpt.com
-oaistatic.com
-oaiusercontent.com
+# ---- chat (8 Dec 2026: ChatGPT, Claude, GitHub/GitLab and SoundCloud are deliberately NOT here; Devin stays.
+#      They were holes. allow.cmd can still ask for any of them: it lands in the 06:00-08:00 window.)
 auth0.com
-anthropic.com
-claude.ai
 # messaging (family / class group); Discord, Slack, chess and Spotify are NOT here - allow.cmd if truly needed
 whatsapp.com
 whatsapp.net
@@ -159,10 +154,6 @@ developer.mozilla.org
 w3schools.com
 cppreference.com
 cplusplus.com
-gitlab.com
-github.com
-githubusercontent.com
-githubassets.com
 
 # ---- competitive programming ------------------------------------------------------------------
 codeforces.com
@@ -232,8 +223,6 @@ edu
 mathraining.be
 devin.ai
 cognition.ai
-soundcloud.com
-sndcdn.com
 soundcloud.cloud
 # OnlineGDB (online Python/C++ compiler; also uses cloudflare.com and unpkg.com, already above)
 onlinegdb.com
