@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   FocusGuard for Windows - installs the blocker and locks the machine until the unlock date.
 
@@ -184,7 +184,7 @@ $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 $edition = $os.EditionID
 Write-Host ("   Windows: {0} ({1}, build {2})" -f $os.ProductName, $edition, $os.CurrentBuild)
 if ([int]$os.CurrentBuild -lt 17763) { Fail "Windows 10 1809 or newer is required (Set-DnsClientServerAddress / Get-LocalUser)." }
-if ($edition -match 'CoreN|Core$|Home') { Ok "Home edition: everything here works on Home (no Group Policy needed; browser policies are registry-based)." }
+if ($edition -match '^Core|Home') { Ok "Home edition: everything here works on Home (no Group Policy needed; browser policies are registry-based)." }
 elseif ($edition -match 'Professional|Education|Enterprise') { Ok "$edition edition." }
 else { Warn "Unusual edition '$edition' - continuing, check the README limitations." }
 if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' -Name 'SkuPolicyRequired' -ErrorAction SilentlyContinue).SkuPolicyRequired -eq 1) {
