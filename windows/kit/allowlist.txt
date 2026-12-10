@@ -228,3 +228,33 @@ soundcloud.cloud
 onlinegdb.com
 # Pierre Beaur (informatique MPSI/MP, LLG) - self-hosted, no external dependencies
 pierrebeaur.fr
+
+# ---- 10 Dec 2026: hosts granted on the laptop through the config channel / allow.cmd, carried into the kit
+# Devin attachments (PDFs, images sent in chat) are served from S3:
+devin-public-attachments.s3.dualstack.us-west-2.amazonaws.com
+devin-public-attachments.s3.amazonaws.com
+# College Board / Bluebook / ACT / MIT admissions / Common App and their CDNs:
+collegeboard.org
+sentry.io
+sentry-cdn.com
+ckeditor.com
+kasandbox.org
+act.org
+oktacdn.com
+mitadmissions.org
+mit.edu
+commonapp.org
+api.edq.com
+api.ionicjs.com
+pro-deploy.ionicjs.com
+cognito-idp.us-east-1.amazonaws.com
+cognito-idp.us-west-2.amazonaws.com
+s3.amazonaws.com
+s3.us-west-2.amazonaws.com
+7tivmfonnh.execute-api.us-east-1.amazonaws.com
+l2a8jd3fxh.execute-api.us-east-1.amazonaws.com
+d1n6x7lwwi13cx.cloudfront.net
+d1vvim9wh61k9m.cloudfront.net
+d2iu2dftbiv4tu.cloudfront.net
+d33t3feuq4nq4o.cloudfront.net
+d39gruykpz085o.cloudfront.net
