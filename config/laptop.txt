@@ -38,3 +38,12 @@ unallow  devinapps.com
 # 2026-12-10 laptop re-armed (fresh setup wiped config-seen): Devin attachment storage (PDFs sent in chat)
 allow devin-public-attachments.s3.dualstack.us-west-2.amazonaws.com
 allow devin-public-attachments.s3.amazonaws.com
+# 2026-12-11 user request: Discord (web + desktop app: site/API, CDN router, invites, voice, status, short links)
+allow discord.com
+allow discordapp.com
+allow discordapp.net
+allow discord.gg
+allow discord.media
+allow discordcdn.com
+allow discordstatus.com
+allow dis.gd

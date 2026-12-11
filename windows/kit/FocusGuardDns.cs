@@ -2546,8 +2546,10 @@ namespace FocusGuard
                 "raw.githubusercontent.com", "nsfw.oisd.nl", "codeforces.com", "ankiweb.net", "overleaf.com",
                 "stackoverflow.com", "wolframalpha.com", "geogebra.org", "leetcode.com",
             }) expect(h, "allow");
-            // the phone's [allow] exemptions (Discord, chess, Spotify...) do not open anything here: allowlist.txt alone decides
-            foreach (var h in new[] { "discord.com", "gateway.discord.gg", "lichess.org", "chess.com", "spotify.com", "slack.com" }) expect(h, "deny");
+            // the phone's [allow] exemptions (chess, Spotify...) do not open anything here: allowlist.txt alone decides
+            foreach (var h in new[] { "lichess.org", "chess.com", "spotify.com", "slack.com", "discordsays.com" }) expect(h, "deny");
+            // Discord is on allowlist.txt since 11 Dec 2026 (user request), Activities (games) are not
+            foreach (var h in new[] { "discord.com", "gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net", "france1234.discord.media" }) expect(h, "allow");
             // 8 Dec 2026: GitHub, the AI assistants other than Devin, SoundCloud are off the list (holes); the
             // window can still open them. raw.githubusercontent.com stays: it is where the lists come from.
             foreach (var h in new[] { "github.com", "gist.github.com", "api.github.com", "githubassets.com", "gitlab.com", "chatgpt.com", "chat.openai.com",
@@ -2569,7 +2571,7 @@ namespace FocusGuard
             { failed++; Console.WriteLine("FAIL url allowlist"); }
             // google.com as a whole is closed: web search must not come back through a bare allow
             if (ua.Contains("google.com") || ua.Contains("www.google.com") || ua.Contains("google.fr") || ua.Contains("bing.com") || ua.Contains("duckduckgo.com")) { failed++; Console.WriteLine("FAIL url allowlist reopens search"); }
-            if (ua.Contains("youtube.com") || ua.Contains("images.google.com") || ua.Contains("discord.com") || ua.Count > 1000) { failed++; Console.WriteLine("FAIL url allowlist leak/size " + ua.Count); }
+            if (ua.Contains("youtube.com") || ua.Contains("images.google.com") || ua.Contains("spotify.com") || ua.Contains("discordsays.com") || ua.Count > 1000) { failed++; Console.WriteLine("FAIL url allowlist leak/size " + ua.Count); }
             // Chrome precedence: an allowed host longer than a path-block's host would beat the path
             // block (allow "www.google.com" > block "google.com/imghp"). No such pair may exist.
             // (a path block under a family that is closed as a whole is only a second layer: the allowed
