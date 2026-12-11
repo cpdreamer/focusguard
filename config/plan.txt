@@ -1,22 +1,46 @@
-# FocusGuard planner channel. Written by the coach (Devin), read by the phone every 15 min.
-# One reminder per line, phone local time, shown as a plain notification at that time:
 #   YYYY-MM-DD HH:MM | title | first two-minute action
-# Lines starting with # are ignored. Entries already shown are not repeated; entries older than 6 h are skipped.
-2026-11-22 18:50 | Planner test | Tell Devin "got it" if you see this
 # --- nightly habit (daily 22:00) ---
+# FocusGuard planner channel. Written by the coach (Devin), read by the phone every 15 min.
+# Lines starting with # are ignored. Entries already shown are not repeated; entries older than 6 h are skipped.
+# One reminder per line, phone local time, shown as a plain notification at that time:
+2026-11-22 18:50 | Planner test | Tell Devin "got it" if you see this
 2026-11-22 22:00 | Quran | Open it and read; then tell Devin
+2026-11-23 15:00 | If 15–17 is free: Troesch Sylow (prob052) | Partie I only, paper, 15-min rule then "indice" to Devin
+2026-11-23 19:45 | RSF — Garing ch.3 | Cours questions cold (p.173), write one-liners; fill gaps from cours; then applications directes; exos if time
 2026-11-23 22:00 | Quran | Open it and read; then tell Devin
+2026-11-24 12:30 | Plan DM10 (maths, teacher) | Tell Devin the due date and which slot to use; Devin places it in the plan
+2026-11-24 15:30 | Physics write-ups: fill one hole | 20 min, pick the smallest unwritten part, write it, stop
+2026-11-24 16:40 | Physics write-up: fill one hole | 20 min, smallest unwritten part, write it, stop at 17:00
+2026-11-24 17:00 | Garing exercises (physics) | Next unsolved exo, paper, 15-min rule; until 19:00
+2026-11-24 20:15 | Register SAT 5 Dec (Morocco center) | collegeboard.org, pick center, pay, send Devin the city; deadline 05:59
 2026-11-24 22:00 | Quran | Open it and read; then tell Devin
+2026-11-25 07:15 | RSF sheet from memory | Redo yesterday's one-liner sheet without looking, 10 min, before the colle
+2026-11-25 21:00 | SAT R&W 40 min | Bluebook or Khan Academy, one module, review mistakes; stop at 21:40
 2026-11-25 22:00 | Quran | Open it and read; then tell Devin
 2026-11-26 22:00 | Quran | Open it and read; then tell Devin
 2026-11-27 22:00 | Quran | Open it and read; then tell Devin
+2026-11-28 09:00 | SAT full practice test (Bluebook) | Laptop, Bluebook app, one sitting, no pause; send R&W + Math scores to Devin, plus the file C:\Program Files\FocusGuard\state\focusguard.log (network check for 5 Dec); this decides the flight
+2026-11-28 13:00 | DM10 maths (due Mon 1 Dec) | 4 h contiguous, 15-min rule then 'indice' to Devin; stop at 17:00
 2026-11-28 22:00 | Quran | Open it and read; then tell Devin
 2026-11-29 22:00 | Quran | Open it and read; then tell Devin
 2026-11-30 22:00 | Quran | Open it and read; then tell Devin
+2026-12-01 13:00 | DM (paper) — CDI | Sit down, first exercise; stop at 15:00
+2026-12-01 15:00 | Arabic kholle text prep — CDI | Prepare the text; stop at 16:00
+2026-12-01 16:00 | Arabic kholle | Go
 2026-12-01 22:00 | Quran | Open it and read; then tell Devin
+2026-12-02 15:00 | Maths, kholle-topic problems (paper) — CDI | First problem; stop at 17:00
+2026-12-02 17:00 | Maths kholle | Go
+2026-12-02 18:00 | SAT punctuation drill (Khan Advanced, Conventions) — empty class, hotspot; fallback CDI | 18:00–18:30, then 15 min break
+2026-12-02 18:45 | SAT Bluebook full test, R&W section only, timed — empty class, hotspot | Start module 1; stop at 20:00
+2026-12-02 20:00 | SAT review every miss + 15 min vocab list — empty class / CDI | Go through misses; stop at 21:00
 2026-12-02 22:00 | Quran | Open it and read; then tell Devin
+2026-12-03 06:00 | Microsoft account: SMS password-reset retry; if ok, family.microsoft.com → remove limits — home | Open account.live.com/password/reset
+2026-12-03 10:00 | Laptop reset: if 06:00 failed, ask CDI/IT to write the Windows 11 USB (8 GB key) — school | Ask at first break
+2026-12-03 18:00 | SAT practice, Bluebook R&W timed section, only if the laptop is back — empty class, hotspot | Start module 1
 2026-12-03 22:00 | Quran | Open it and read; then tell Devin
+2026-12-04 21:00 | SAT: pack, sleep | Passport, admission ticket, charged laptop, Bluebook installed; bed by 22:30
 2026-12-04 22:00 | Quran | Open it and read; then tell Devin
+2026-12-05 06:30 | SAT - London Academy Casablanca (center 54412) | Passport, admission ticket, charged laptop with Bluebook; at the door by 07:45
 2026-12-05 22:00 | Quran | Open it and read; then tell Devin
 2026-12-06 22:00 | Quran | Open it and read; then tell Devin
 2026-12-07 22:00 | Quran | Open it and read; then tell Devin
@@ -24,6 +48,7 @@
 2026-12-09 22:00 | Quran | Open it and read; then tell Devin
 2026-12-10 22:00 | Quran | Open it and read; then tell Devin
 2026-12-11 22:00 | Quran | Open it and read; then tell Devin
+2026-12-12 12:00 | Afternoon: DS itérées (4 h timed), then TD exos — classroom, start when free | Sit down, phone away, start the DS timer
 2026-12-12 22:00 | Quran | Open it and read; then tell Devin
 2026-12-13 22:00 | Quran | Open it and read; then tell Devin
 2026-12-14 22:00 | Quran | Open it and read; then tell Devin
@@ -50,27 +75,3 @@
 2027-01-04 22:00 | Quran | Open it and read; then tell Devin
 2027-01-05 22:00 | Quran | Open it and read; then tell Devin
 2027-01-06 22:00 | Quran | Open it and read; then tell Devin
-2026-11-23 19:45 | RSF — Garing ch.3 | Cours questions cold (p.173), write one-liners; fill gaps from cours; then applications directes; exos if time
-2026-11-25 07:15 | RSF sheet from memory | Redo yesterday's one-liner sheet without looking, 10 min, before the colle
-2026-11-23 15:00 | If 15–17 is free: Troesch Sylow (prob052) | Partie I only, paper, 15-min rule then "indice" to Devin
-2026-11-24 15:30 | Physics write-ups: fill one hole | 20 min, pick the smallest unwritten part, write it, stop
-2026-11-24 12:30 | Plan DM10 (maths, teacher) | Tell Devin the due date and which slot to use; Devin places it in the plan
-2026-11-28 13:00 | DM10 maths (due Mon 1 Dec) | 4 h contiguous, 15-min rule then 'indice' to Devin; stop at 17:00
-2026-11-24 16:40 | Physics write-up: fill one hole | 20 min, smallest unwritten part, write it, stop at 17:00
-2026-11-24 17:00 | Garing exercises (physics) | Next unsolved exo, paper, 15-min rule; until 19:00
-2026-11-24 20:15 | Register SAT 5 Dec (Morocco center) | collegeboard.org, pick center, pay, send Devin the city; deadline 05:59
-2026-11-28 09:00 | SAT full practice test (Bluebook) | Laptop, Bluebook app, one sitting, no pause; send R&W + Math scores to Devin, plus the file C:\Program Files\FocusGuard\state\focusguard.log (network check for 5 Dec); this decides the flight
-2026-11-25 21:00 | SAT R&W 40 min | Bluebook or Khan Academy, one module, review mistakes; stop at 21:40
-2026-12-04 21:00 | SAT: pack, sleep | Passport, admission ticket, charged laptop, Bluebook installed; bed by 22:30
-2026-12-05 06:30 | SAT - London Academy Casablanca (center 54412) | Passport, admission ticket, charged laptop with Bluebook; at the door by 07:45
-2026-12-01 13:00 | DM (paper) — CDI | Sit down, first exercise; stop at 15:00
-2026-12-01 15:00 | Arabic kholle text prep — CDI | Prepare the text; stop at 16:00
-2026-12-01 16:00 | Arabic kholle | Go
-2026-12-02 15:00 | Maths, kholle-topic problems (paper) — CDI | First problem; stop at 17:00
-2026-12-02 17:00 | Maths kholle | Go
-2026-12-02 18:00 | SAT punctuation drill (Khan Advanced, Conventions) — empty class, hotspot; fallback CDI | 18:00–18:30, then 15 min break
-2026-12-02 18:45 | SAT Bluebook full test, R&W section only, timed — empty class, hotspot | Start module 1; stop at 20:00
-2026-12-02 20:00 | SAT review every miss + 15 min vocab list — empty class / CDI | Go through misses; stop at 21:00
-2026-12-03 06:00 | Microsoft account: SMS password-reset retry; if ok, family.microsoft.com → remove limits — home | Open account.live.com/password/reset
-2026-12-03 10:00 | Laptop reset: if 06:00 failed, ask CDI/IT to write the Windows 11 USB (8 GB key) — school | Ask at first break
-2026-12-03 18:00 | SAT practice, Bluebook R&W timed section, only if the laptop is back — empty class, hotspot | Start module 1
