@@ -241,7 +241,6 @@ edu
 mathraining.be
 devin.ai
 cognition.ai
-soundcloud.cloud
 # OnlineGDB (online Python/C++ compiler; also uses cloudflare.com and unpkg.com, already above)
 onlinegdb.com
 # Pierre Beaur (informatique MPSI/MP, LLG) - self-hosted, no external dependencies
@@ -261,6 +260,14 @@ act.org
 oktacdn.com
 mitadmissions.org
 mit.edu
+# MIT's Slate application portal (assets, form controls and session handling)
+apply-mitadmissions-org.cdn.technolutions.net
+fw.cdn.technolutions.net
+slate-technolutions-net.cdn.technolutions.net
+# MIT's optional portfolio submission
+mitadmissions.slideroom.com
+submit.slideroom.com
+# Common App
 commonapp.org
 api.edq.com
 api.ionicjs.com

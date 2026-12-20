@@ -2548,14 +2548,18 @@ namespace FocusGuard
             }) expect(h, "allow");
             // the phone's [allow] exemptions (chess, Spotify...) do not open anything here: allowlist.txt alone decides
             foreach (var h in new[] { "lichess.org", "chess.com", "spotify.com", "discordsays.com", "devinapps.com", "not-slack.com" }) expect(h, "deny");
-            var chatHosts = new[] {
+            var requiredHosts = new[] {
+                "mitadmissions.org", "apply.mitadmissions.org", "web.mit.edu",
+                "apply-mitadmissions-org.cdn.technolutions.net", "fw.cdn.technolutions.net", "slate-technolutions-net.cdn.technolutions.net",
+                "mitadmissions.slideroom.com", "submit.slideroom.com",
                 "slack.com", "app.slack.com", "wss-primary.slack.com", "wss-backup.slack.com", "wss-mobile.slack.com",
                 "a.slack-edge.com", "slack-msgs.com", "slack-files.com", "slack-imgs.com", "slack-core.com", "slack-redir.net", "chime.aws",
                 "discord.com", "gateway.discord.gg", "remote-auth-gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net",
                 "france1234.discord.media", "discordcdn.com", "discordstatus.com", "dis.gd", "discord-attachments-uploads-prd.storage.googleapis.com",
                 "app.devin.ai", "devin-public-attachments.s3.dualstack.us-west-2.amazonaws.com", "devin-public-attachments.s3.amazonaws.com"
             };
-            foreach (var h in chatHosts) expect(h, "allow");
+            foreach (var h in requiredHosts) expect(h, "allow");
+            foreach (var h in new[] { "other.cdn.technolutions.net", "other.slideroom.com", "soundcloud.cloud" }) expect(h, "deny");
             // 8 Dec 2026: GitHub, the AI assistants other than Devin, SoundCloud are off the list (holes); the
             // window can still open them. raw.githubusercontent.com stays: it is where the lists come from.
             foreach (var h in new[] { "github.com", "gist.github.com", "api.github.com", "githubassets.com", "gitlab.com", "chatgpt.com", "chat.openai.com",
@@ -2573,7 +2577,7 @@ namespace FocusGuard
             List<string> ub, ua;
             Enforcer.UrlPolicyAllowOnly(lists, a, new HashSet<string> { "userblocked.example" }, out ub, out ua);
             var browserHosts = new HashSet<string>(ua);
-            foreach (var h in chatHosts)
+            foreach (var h in requiredHosts)
                 if (DomainFilter.MatchesWhich(h, browserHosts) == null)
                 { failed++; Console.WriteLine("FAIL browser allowlist missing " + h); }
             if (!ub.Contains("*") || !ub.Contains("userblocked.example") || !ub.Contains("google.com/search?tbm=isch") || !ub.Contains("google.com")) { failed++; Console.WriteLine("FAIL url blocklist"); }

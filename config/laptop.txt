@@ -14,6 +14,13 @@ allow oktacdn.com
 # 2026-11-28 university applications (MIT portal + Common App)
 allow mitadmissions.org
 allow mit.edu
+# MIT application portal and optional portfolio submission
+allow apply-mitadmissions-org.cdn.technolutions.net
+allow fw.cdn.technolutions.net
+allow slate-technolutions-net.cdn.technolutions.net
+allow mitadmissions.slideroom.com
+allow submit.slideroom.com
+# Common App
 allow commonapp.org
 allow api.edq.com
 allow api.ionicjs.com
