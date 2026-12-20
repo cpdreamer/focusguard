@@ -94,9 +94,10 @@ school portals, Google Docs/Drive/Gmail, ChatGPT/Gemini/Claude/Copilot, WhatsApp
 Slack, banks, transport, Microsoft/Office, GitHub, chess.com/lichess, VS Code and every program not
 in the blocked list. In allow-only mode only what `allowlist.txt` names: Windows/Microsoft/Google
 sign-in and updates, Office/OneDrive, Drive/Docs/Classroom/Meet/Gmail, WhatsApp Web, Wikipedia,
-ChatGPT/Claude, Anki, Overleaf, Stack Exchange, Wolfram, GeoGebra, Khan Academy, arXiv, programming
+Slack (including huddles), Discord (without Activities), Devin and its attachments,
+Anki, Overleaf, Stack Exchange, Wolfram, GeoGebra, Khan Academy, arXiv, programming
 docs, package registries, Codeforces/AtCoder/…, the French/Moroccan concours and education sites,
-certificate and CDN infrastructure. Discord, Slack, chess.com/lichess, Spotify are *not* in it (the
+certificate and CDN infrastructure. Chess.com/lichess and Spotify are *not* in it (the
 phone's exemptions for them do not carry over; `allow.cmd` if you really need one) — **edit the
 file and add your school portal and mail before setup** (`FocusGuardDns.exe test host1 host2 …`
 shows what a name would get).
@@ -177,8 +178,9 @@ everything, as SYSTEM, with nothing to type: your account is in Administrators a
 `state\original-admins.txt`), the admin password is also written to `UNLOCKED - admin password.txt`
 as a spare, browser policies, blocked programs (IFEO), frozen applications (SRP), firewall rules,
 adapter DNS and the recovery menu go back to normal, the release task is removed, and the service
-sets itself to manual start and stops. The files stay in `C:\Program Files\FocusGuard`; `setup.cmd`
-(any account, UAC) re-arms with a fresh commitment, `remove.cmd` deletes the rest.
+sets itself to manual start and stops. The files stay in `C:\Program Files\FocusGuard`. To re-arm
+in place, run `setup.cmd` from the **extracted kit**, not from Program Files. Check its allowlist
+first: a new commitment clears previous grants and pending requests. `remove.cmd` deletes the rest.
 
 Until the 24 h are over nothing changes, and `stop.cmd cancel` drops the request at any moment.
 `stop.cmd status` (or `status`) shows the countdown. A second `stop.cmd` does not restart the clock.

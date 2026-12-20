@@ -2547,9 +2547,15 @@ namespace FocusGuard
                 "stackoverflow.com", "wolframalpha.com", "geogebra.org", "leetcode.com",
             }) expect(h, "allow");
             // the phone's [allow] exemptions (chess, Spotify...) do not open anything here: allowlist.txt alone decides
-            foreach (var h in new[] { "lichess.org", "chess.com", "spotify.com", "slack.com", "discordsays.com" }) expect(h, "deny");
-            // Discord is on allowlist.txt since 11 Dec 2026 (user request), Activities (games) are not
-            foreach (var h in new[] { "discord.com", "gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net", "france1234.discord.media" }) expect(h, "allow");
+            foreach (var h in new[] { "lichess.org", "chess.com", "spotify.com", "discordsays.com", "devinapps.com", "not-slack.com" }) expect(h, "deny");
+            var chatHosts = new[] {
+                "slack.com", "app.slack.com", "wss-primary.slack.com", "wss-backup.slack.com", "wss-mobile.slack.com",
+                "a.slack-edge.com", "slack-msgs.com", "slack-files.com", "slack-imgs.com", "slack-core.com", "slack-redir.net", "chime.aws",
+                "discord.com", "gateway.discord.gg", "remote-auth-gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net",
+                "france1234.discord.media", "discordcdn.com", "discordstatus.com", "dis.gd", "discord-attachments-uploads-prd.storage.googleapis.com",
+                "app.devin.ai", "devin-public-attachments.s3.dualstack.us-west-2.amazonaws.com", "devin-public-attachments.s3.amazonaws.com"
+            };
+            foreach (var h in chatHosts) expect(h, "allow");
             // 8 Dec 2026: GitHub, the AI assistants other than Devin, SoundCloud are off the list (holes); the
             // window can still open them. raw.githubusercontent.com stays: it is where the lists come from.
             foreach (var h in new[] { "github.com", "gist.github.com", "api.github.com", "githubassets.com", "gitlab.com", "chatgpt.com", "chat.openai.com",
@@ -2566,6 +2572,10 @@ namespace FocusGuard
             // browser policy mirror
             List<string> ub, ua;
             Enforcer.UrlPolicyAllowOnly(lists, a, new HashSet<string> { "userblocked.example" }, out ub, out ua);
+            var browserHosts = new HashSet<string>(ua);
+            foreach (var h in chatHosts)
+                if (DomainFilter.MatchesWhich(h, browserHosts) == null)
+                { failed++; Console.WriteLine("FAIL browser allowlist missing " + h); }
             if (!ub.Contains("*") || !ub.Contains("userblocked.example") || !ub.Contains("google.com/search?tbm=isch") || !ub.Contains("google.com")) { failed++; Console.WriteLine("FAIL url blocklist"); }
             if (!ua.Contains("wikipedia.org") || !ua.Contains("whatsapp.com") || !ua.Contains("mail.google.com") || !ua.Contains("accounts.google.com") || !ua.Contains("www.google.com/recaptcha") || !ua.Contains("chrome://*") || !ua.Contains("file://*"))
             { failed++; Console.WriteLine("FAIL url allowlist"); }

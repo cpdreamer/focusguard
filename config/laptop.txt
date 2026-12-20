@@ -47,3 +47,12 @@ allow discord.media
 allow discordcdn.com
 allow discordstatus.com
 allow dis.gd
+# Slack: sign-in, workspaces, WebSockets, assets, files, links and huddles
+allow slack.com
+allow slack-edge.com
+allow slack-msgs.com
+allow slack-files.com
+allow slack-imgs.com
+allow slack-core.com
+allow slack-redir.net
+allow chime.aws
