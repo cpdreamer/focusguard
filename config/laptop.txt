@@ -51,3 +51,9 @@ allow discord.media
 allow discordcdn.com
 allow discordstatus.com
 allow dis.gd
+# 2026-12-21 Common App: international fees, Transact checkout, portfolios and applicant support
+allow payment.flywire.com
+allow pay.flywire.com
+allow commerce.cashnet.com
+allow submit.slideroom.com
+allow commonapp.my.site.com
