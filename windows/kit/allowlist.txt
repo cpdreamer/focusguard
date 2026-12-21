@@ -91,9 +91,18 @@ gravatar.com
 # ---- chat (8 Dec 2026: ChatGPT, Claude, GitHub/GitLab and SoundCloud are deliberately NOT here; Devin stays.
 #      They were holes. allow.cmd can still ask for any of them: it lands in the 06:00-08:00 window.)
 auth0.com
-# messaging (family / class group); Slack, chess and Spotify are NOT here - allow.cmd if truly needed
+# messaging (family / class group); chess and Spotify are NOT here
 whatsapp.com
 whatsapp.net
+# Slack: sign-in, workspaces, WebSockets, assets, files, links and huddles
+slack.com
+slack-edge.com
+slack-msgs.com
+slack-files.com
+slack-imgs.com
+slack-core.com
+slack-redir.net
+chime.aws
 # Discord (11 Dec 2026, user request): site/API, CDN router, invites, voice, status, short links. No Activities (discordsays.com): games.
 discord.com
 discordapp.com
@@ -232,7 +241,6 @@ edu
 mathraining.be
 devin.ai
 cognition.ai
-soundcloud.cloud
 # OnlineGDB (online Python/C++ compiler; also uses cloudflare.com and unpkg.com, already above)
 onlinegdb.com
 # Pierre Beaur (informatique MPSI/MP, LLG) - self-hosted, no external dependencies
@@ -252,6 +260,14 @@ act.org
 oktacdn.com
 mitadmissions.org
 mit.edu
+# MIT's Slate application portal (assets, form controls and session handling)
+apply-mitadmissions-org.cdn.technolutions.net
+fw.cdn.technolutions.net
+slate-technolutions-net.cdn.technolutions.net
+# MIT's optional portfolio submission
+mitadmissions.slideroom.com
+submit.slideroom.com
+# Common App
 commonapp.org
 api.edq.com
 api.ionicjs.com
