@@ -125,7 +125,7 @@ class Coordinator(
 
     // ------------------------------------------------------------------ commitment / release
 
-    private fun handleCommitmentLifecycle(now: Instant) {
+    private suspend fun handleCommitmentLifecycle(now: Instant) {
         if (settings.isReleaseDue(now)) {
             Log.w(TAG, "release due: giving the phone back")
             val pkgs = policy.launchableApps(settings.managedPackages).map { it.packageName }
@@ -137,12 +137,12 @@ class Coordinator(
                 alarms.cancel(AlarmReceiver.pendingIntent(context))
                 DnsFilterVpnService.stop(context)
                 GuardService.stop(context)
-                Reminders.cancelTask(context)
                 PlanUpdater.schedule(context) // cancels the existing plan alarm when not provisioned
                 val work = WorkManager.getInstance(context)
                 for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
                     work.cancelAllWorkByTag(worker.name)
                 }
+                updateReminder(now.atZone(zone), null)
                 return
             }
             Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
