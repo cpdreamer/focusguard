@@ -124,6 +124,8 @@ During a commitment, open FocusGuard → menu → **Emergency release (24 hours)
 
 Blocking continues during the wait. If the commitment ends sooner, normal manual release is still available. At the deadline (or the next refresh if the phone is off or Android delays the alarm), FocusGuard automatically releases the phone, including its Device Owner and reset-protection policies. This keeps phone data intact but setting up Device Owner again may require a reset. The separate escrow password wait is not shortened.
 
+After release, **Escrow (reset password)** on the setup screen lets you request, cancel, or view the password without recommitting. Until the original commitment end is verified, the app uses Android network time or checks the HTTPS date at `api.github.com` without sending account details. If time cannot be verified, reconnect to check again. Do not uninstall or clear app data if you rely on this local copy.
+
 ### 5.1 ADB release (only if debugging is available)
 
 Needs a computer, USB cable, the phone unlocked and USB debugging enabled:

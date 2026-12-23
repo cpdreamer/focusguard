@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
             R.id.menu_blocking -> startActivity(Intent(this, BlockingActivity::class.java))
             R.id.menu_review -> startActivity(Intent(this, ReviewActivity::class.java))
             R.id.menu_settings -> startActivity(Intent(this, SettingsActivity::class.java))
-            R.id.menu_escrow -> lifecycleScope.launch { escrowDialog() }
+            R.id.menu_escrow -> EscrowUi.open(this)
             R.id.menu_renew -> renew()
             R.id.menu_emergency -> confirmEmergencyRelease()
             R.id.menu_release -> confirmRelease()
@@ -146,41 +146,6 @@ class MainActivity : AppCompatActivity() {
                     if (ok) { Graph.coordinator.refreshAsync("extend"); renderStatus() }
                 }
                 .show()
-        }
-    }
-
-    private suspend fun escrowDialog() {
-        val ready = com.focusguard.core.Escrow.isRevealed()
-        when {
-            ready == null -> Ui.toast(this, R.string.escrow_time_unavailable)
-            ready -> MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.menu_escrow)
-                .setMessage(getString(R.string.escrow_show, Graph.settings.escrowAccount, Graph.settings.escrowPassword))
-                .setPositiveButton(android.R.string.ok, null).show()
-            !com.focusguard.core.Escrow.isSealed -> EscrowUi.setupDialog(this)
-            com.focusguard.core.Escrow.due != null -> MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.menu_escrow)
-                .setMessage(getString(R.string.escrow_requested, com.focusguard.core.Escrow.fmt(com.focusguard.core.Escrow.due!!)))
-                .setNegativeButton(android.R.string.ok, null)
-                .setPositiveButton(R.string.escrow_cancel_request) { _, _ -> com.focusguard.core.Escrow.cancel(this); Ui.toast(this, R.string.escrow_cancelled_toast) }
-                .show()
-            else -> {
-                val phrase = android.widget.EditText(this).apply { hint = getString(R.string.escrow_phrase) }
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.escrow_request_title)
-                    .setMessage(getString(R.string.escrow_request_text, com.focusguard.core.Escrow.DELAY_HOURS))
-                    .setView(phrase)
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .setPositiveButton(R.string.escrow_request_button) { _, _ ->
-                        if (phrase.text.toString().trim() != getString(R.string.escrow_phrase)) { Ui.toast(this, R.string.escrow_phrase_wrong); return@setPositiveButton }
-                        lifecycleScope.launch {
-                            val at = com.focusguard.core.Escrow.request(this@MainActivity)
-                            if (at == null) Ui.toast(this@MainActivity, R.string.escrow_time_unavailable)
-                            else Toast.makeText(this@MainActivity, getString(R.string.escrow_requested, com.focusguard.core.Escrow.fmt(at)), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    .show()
-            }
         }
     }
 

@@ -106,7 +106,7 @@
     <string name="escrow_cancel_request">Cancel the request</string>
     <string name="escrow_cancelled_toast">Request cancelled, password stays sealed</string>
     <string name="escrow_ready_title">FocusGuard: reset password available</string>
-    <string name="escrow_ready_text">72 h passed since your request. Menu › Escrow shows it. Still sure?</string>
+    <string name="escrow_ready_text">Open Escrow (reset password) from setup or the home menu.</string>
     <string name="release_confirm_title">Release the phone?</string>
     <string name="release_confirm_text">All blocking stops and FocusGuard gives up device-owner rights. You can set it up again later (requires a factory reset).</string>
     <string name="renew_done">Committed for %1$s more.</string>
