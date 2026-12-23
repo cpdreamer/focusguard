@@ -26,6 +26,7 @@ import com.focusguard.scheduler.Planner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -131,9 +132,10 @@ class Coordinator(
             Log.w(TAG, "release due: giving the phone back")
             val pkgs = policy.launchableApps(settings.managedPackages).map { it.packageName }
             policy.releaseDeviceOwner(pkgs)
-            if (!policy.isDeviceOwner) {
+            // Owner removal is irreversible. Finish cleanup even if the requesting activity rotates.
+            if (!policy.isDeviceOwner) return withContext(NonCancellable + Dispatchers.IO) {
                 settings.managedPackages = emptySet()
-                withContext(Dispatchers.IO) { settings.finishRelease(now) }
+                settings.finishRelease(now)
                 _state.value = null
                 alarms.cancel(AlarmReceiver.pendingIntent(context))
                 try {
@@ -149,7 +151,6 @@ class Coordinator(
                 for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
                     work.cancelAllWorkByTag(worker.name)
                 }
-                return
             }
             Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
         }
