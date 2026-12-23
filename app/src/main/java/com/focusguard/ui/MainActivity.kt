@@ -247,7 +247,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render(state: Coordinator.State?) {
-        if (state == null) return
+        b.nowCard.visibility = if (state == null) View.GONE else View.VISIBLE
+        if (state == null) {
+            b.infeasible.visibility = View.GONE
+            b.tomorrow.text = ""
+            return
+        }
         val now = ZonedDateTime.now()
         val cur = state.current
         when {

@@ -250,12 +250,14 @@ class Coordinator(
 
     /** User tapped "Start": the slot now counts as worked. */
     fun markStarted() {
+        if (!settings.isProvisioned()) return
         settings.currentStarted = true
         Reminders.cancelTask(context)
         GuardService.updateNotification(context, _state.value?.mode ?: Mode.WORK, _state.value?.current)
     }
 
     suspend fun markDone(taskId: Long) {
+        if (!settings.isProvisioned()) return
         val task = db.tasks().byId(taskId) ?: return
         val now = ZonedDateTime.now(zone)
         val start = if (settings.currentTaskId == taskId && settings.currentSlotStart > 0) settings.currentSlotStart else now.toInstant().toEpochMilli()
@@ -270,6 +272,7 @@ class Coordinator(
 
     /** User cannot work this slot: silence until the slot ends, replan. */
     suspend fun skipCurrentSlot() {
+        if (!settings.isProvisioned()) return
         val end = settings.currentSlotEnd
         val now = System.currentTimeMillis()
         settings.snoozeUntil = if (end > now) end else now + 30 * 60_000L
@@ -287,6 +290,7 @@ class Coordinator(
      * Implemented as a 10-minute snooze followed by a normal refresh, plus a journal hook.
      */
     suspend fun slipped(note: String?) {
+        if (!settings.isProvisioned()) return
         val now = System.currentTimeMillis()
         val taskId = settings.currentTaskId
         if (taskId != -1L) {
