@@ -83,6 +83,7 @@
     <string name="release_changed">Release status changed. Check the home screen.</string>
     <string name="release_countdown">Emergency release</string>
     <string name="menu_escrow">Escrow (reset password)</string>
+    <string name="escrow_time_unavailable">Cannot verify escrow time. Connect to the internet and try again.</string>
     <string name="escrow_none">Escrow: none — menu › Escrow to seal the reset-protection account password here (before the commitment)</string>
     <string name="escrow_sealed">Escrow: sealed for %1$s — asking for it takes 72 h (menu › Escrow), cancellable%2$s</string>
     <string name="escrow_no_token">; WARNING no GitHub token, a request would be silent</string>

@@ -156,14 +156,26 @@ class Settings(context: Context) {
 
     fun isReleaseDue(now: Instant): Boolean = releaseAt()?.let { !it.isAfter(now) } == true
 
-    fun escrowLocked(now: Instant): Boolean =
-        isCommitmentActive(now) || prefs.getLong(KEY_ESCROW_LOCK_END, -1) > now.toEpochMilli()
+    val needsEscrowTimeCheck: Boolean get() = prefs.contains(KEY_ESCROW_LOCK_END)
 
     @Synchronized
-    fun finishRelease() {
+    fun escrowTime(wall: Instant, network: Instant?): Instant? {
+        if (!needsEscrowTimeCheck) return wall
+        // After early release the user can set the wall clock. Never fall back to it.
+        if (network == null) return null
+        if (network.toEpochMilli() >= prefs.getLong(KEY_ESCROW_LOCK_END, -1)) {
+            prefs.edit().remove(KEY_ESCROW_LOCK_END).apply()
+        }
+        return network
+    }
+
+    fun escrowLocked(now: Instant): Boolean = isCommitmentActive(now) || needsEscrowTimeCheck
+
+    @Synchronized
+    fun finishRelease(now: Instant) {
         // Dropping Device Owner early must not also shorten the separate password wait.
         val edit = prefs.edit()
-        if (escrowPassword.isNotEmpty()) {
+        if (escrowPassword.isNotEmpty() && isCommitmentActive(now)) {
             val end = maxOf(prefs.getLong(KEY_ESCROW_LOCK_END, -1), prefs.getLong(KEY_COMMIT_END, -1))
             edit.putLong(KEY_ESCROW_LOCK_END, end)
         }

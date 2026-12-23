@@ -132,7 +132,7 @@ class Coordinator(
             policy.releaseDeviceOwner(pkgs)
             if (!policy.isDeviceOwner) {
                 settings.managedPackages = emptySet()
-                settings.finishRelease()
+                settings.finishRelease(now)
                 _state.value = null
                 alarms.cancel(AlarmReceiver.pendingIntent(context))
                 DnsFilterVpnService.stop(context)

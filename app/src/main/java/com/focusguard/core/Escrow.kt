@@ -1,6 +1,8 @@
 package com.focusguard.core
 
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -41,8 +43,35 @@ object Escrow {
     fun revealed(sealed: Boolean, dueMillis: Long, nowMillis: Long, commitmentActive: Boolean): Boolean =
         sealed && (!commitmentActive || (dueMillis > 0 && nowMillis >= dueMillis))
 
-    fun isRevealed(now: Instant = Instant.now()): Boolean =
-        revealed(isSealed, Graph.settings.escrowDueMillis, now.toEpochMilli(), Graph.settings.escrowLocked(now))
+    private suspend fun escrowTime(): Instant? {
+        val settings = Graph.settings
+        val network = if (settings.needsEscrowTimeCheck) withContext(Dispatchers.IO) {
+            val clock = if (Build.VERSION.SDK_INT >= 33) {
+                runCatching { SystemClock.currentNetworkTimeClock().instant() }.getOrNull()
+            } else null
+            // Android 12, or no network time fix since boot. No token or account is sent.
+            clock ?: runCatching {
+                val conn = URL("https://api.github.com/").openConnection() as HttpURLConnection
+                try {
+                    conn.requestMethod = "HEAD"
+                    conn.useCaches = false
+                    conn.instanceFollowRedirects = false
+                    conn.connectTimeout = 5000
+                    conn.readTimeout = 5000
+                    if (conn.responseCode == 200) conn.date.takeIf { it > 0 }?.let(Instant::ofEpochMilli) else null
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrNull()
+        } else null
+        return settings.escrowTime(Instant.now(), network)
+    }
+
+    /** Null means the original deadline cannot be checked safely yet. */
+    suspend fun isRevealed(): Boolean? {
+        val now = escrowTime() ?: return null
+        return revealed(isSealed, Graph.settings.escrowDueMillis, now.toEpochMilli(), Graph.settings.escrowLocked(now))
+    }
 
     fun setup(account: String, password: String, token: String, now: Instant = Instant.now()): Boolean {
         if (Graph.settings.escrowLocked(now) && isSealed) return false
@@ -54,7 +83,8 @@ object Escrow {
         return true
     }
 
-    fun request(context: Context, now: Instant = Instant.now()): Instant? {
+    suspend fun request(context: Context): Instant? {
+        val now = escrowTime() ?: return null
         if (!isSealed || due != null) return due
         val at = now.plus(DELAY_HOURS, ChronoUnitHours)
         Graph.settings.escrowDueMillis = at.toEpochMilli()
@@ -76,9 +106,13 @@ object Escrow {
 
     fun fmt(i: Instant): String = fmt.format(i.atZone(ZoneId.systemDefault()))
 
-    fun statusLine(context: Context): String {
+    suspend fun statusLine(context: Context): String {
         if (!isSealed) return context.getString(R.string.escrow_none)
-        if (isRevealed()) return context.getString(R.string.escrow_revealed, Graph.settings.escrowAccount)
+        when (isRevealed()) {
+            null -> return context.getString(R.string.escrow_time_unavailable)
+            true -> return context.getString(R.string.escrow_revealed, Graph.settings.escrowAccount)
+            false -> Unit
+        }
         val d = due
         return if (d == null) context.getString(R.string.escrow_sealed, Graph.settings.escrowAccount, if (hasToken) "" else context.getString(R.string.escrow_no_token))
         else context.getString(R.string.escrow_requested, fmt(d))
@@ -122,7 +156,8 @@ object Escrow {
 
     class DueWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
         override suspend fun doWork(): Result {
-            if (isRevealed()) Reminders.showEscrowReady(applicationContext)
+            val ready = isRevealed() ?: return Result.retry()
+            if (ready) Reminders.showEscrowReady(applicationContext)
             return Result.success()
         }
     }

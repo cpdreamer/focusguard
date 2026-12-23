@@ -93,15 +93,31 @@ class EmergencyReleaseTest {
         val revealAt = now.plus(Duration.ofHours(72))
         settings.escrowDueMillis = revealAt.toEpochMilli()
         assertTrue(settings.requestEmergencyRelease(now))
-        settings.finishRelease()
+        settings.finishRelease(deadline)
         assertNull(settings.releaseAt())
         assertFalse(settings.isProvisioned())
         assertFalse(settings.isCommitmentActive(deadline))
         fun revealed(at: Instant) = Escrow.revealed(true, settings.escrowDueMillis, at.toEpochMilli(), settings.escrowLocked(at))
         assertFalse(revealed(deadline))
         assertTrue(revealed(revealAt))
+        settings.escrowTime(deadline, now.plus(week))
         assertFalse(settings.escrowLocked(now.plus(week)))
         assertTrue(settings.startCommitment(deadline, week))
         assertFalse(settings.isReleaseDue(deadline))
+    }
+
+    @Test fun earlyReleaseIgnoresUserClockForBothEscrowDeadlines() {
+        commit()
+        settings.escrowPassword = "test-only"
+        settings.escrowDueMillis = now.plus(Duration.ofHours(72)).toEpochMilli()
+        settings.finishRelease(deadline)
+        val future = now.plus(week.multipliedBy(2))
+        assertNull(settings.escrowTime(future, null))
+        val checked = settings.escrowTime(future, deadline)!!
+        assertEquals(deadline, checked)
+        assertTrue(settings.escrowLocked(future))
+        assertFalse(Escrow.revealed(true, settings.escrowDueMillis, checked.toEpochMilli(), settings.escrowLocked(checked)))
+        settings.escrowTime(future, now.plus(week))
+        assertFalse(settings.needsEscrowTimeCheck)
     }
 }
