@@ -12,7 +12,6 @@ import com.focusguard.core.Escrow
 import com.focusguard.core.Graph
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /** Escrow seal dialog, shared by the setup screen (before commit) and the main menu. */
 object EscrowUi {
@@ -66,8 +65,19 @@ object EscrowUi {
             }.show()
     }
 
-    fun setupDialog(a: Activity, onSealed: () -> Unit = {}) {
-        if (Graph.settings.escrowLocked(Instant.now()) && Escrow.isSealed) { Ui.toast(a, R.string.locked_toast); return }
+    fun setupDialog(a: AppCompatActivity, onSealed: () -> Unit = {}) {
+        a.lifecycleScope.launch {
+            val editable = Escrow.canEdit()
+            if (a.isFinishing || a.isDestroyed) return@launch
+            when (editable) {
+                null -> Ui.toast(a, R.string.escrow_time_unavailable)
+                false -> Ui.toast(a, R.string.locked_toast)
+                true -> editDialog(a, onSealed)
+            }
+        }
+    }
+
+    private fun editDialog(a: Activity, onSealed: () -> Unit) {
         val pad = (16 * a.resources.displayMetrics.density).toInt()
         val account = EditText(a).apply { hint = a.getString(R.string.escrow_hint_account); setText(Graph.settings.escrowAccount) }
         val password = EditText(a).apply { hint = a.getString(R.string.escrow_hint_password) }

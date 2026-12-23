@@ -73,6 +73,12 @@ object Escrow {
         return revealed(isSealed, Graph.settings.escrowDueMillis, now.toEpochMilli(), Graph.settings.escrowLocked(now))
     }
 
+    suspend fun canEdit(): Boolean? {
+        if (!isSealed) return true
+        val now = escrowTime() ?: return null
+        return !Graph.settings.escrowLocked(now)
+    }
+
     fun setup(account: String, password: String, token: String, now: Instant = Instant.now()): Boolean {
         if (Graph.settings.escrowLocked(now) && isSealed) return false
         if (account.isBlank() || password.length < 8) return false
