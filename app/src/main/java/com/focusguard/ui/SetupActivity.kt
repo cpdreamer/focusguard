@@ -154,7 +154,10 @@ class SetupActivity : AppCompatActivity() {
 
     private fun commit(testMode: Boolean, duration: Duration) {
         val s = Graph.settings
-        s.startCommitment(Instant.now(), duration)
+        if (!s.startCommitment(Instant.now(), duration)) {
+            Ui.toast(this, R.string.release_changed)
+            return
+        }
         s.setProvisioned(true)
         if (!testMode) {
             Graph.policy.applyBaseline()

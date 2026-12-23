@@ -12,7 +12,7 @@ import java.time.Instant
 /** Escrow seal dialog, shared by the setup screen (before commit) and the main menu. */
 object EscrowUi {
     fun setupDialog(a: Activity, onSealed: () -> Unit = {}) {
-        if (Graph.settings.isCommitmentActive(Instant.now()) && Escrow.isSealed) { Ui.toast(a, R.string.locked_toast); return }
+        if (Graph.settings.escrowLocked(Instant.now()) && Escrow.isSealed) { Ui.toast(a, R.string.locked_toast); return }
         val pad = (16 * a.resources.displayMetrics.density).toInt()
         val account = EditText(a).apply { hint = a.getString(R.string.escrow_hint_account); setText(Graph.settings.escrowAccount) }
         val password = EditText(a).apply { hint = a.getString(R.string.escrow_hint_password) }

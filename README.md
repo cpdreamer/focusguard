@@ -6,7 +6,7 @@ One local Android app (Galaxy A33 / Android 12+) that combines:
 - an **unbypassable app blocker** — Device Owner mode suspends distraction apps (YouTube, TikTok, Instagram, Reddit, X, Twitch, Netflix, Telegram, Pinterest/Tumblr/Imgur/9GAG, dating, live-streaming, manga/fan-fiction readers, Samsung Free/TV Plus, other browsers, games, torrent clients and pirate media centres, gambling/betting, game launchers, shopping-feed and news-feed apps, VPN/proxy tools, AI companion / roleplay / "uncensored" generator apps (Character.AI, Replika, Chai…) — AI assistants other than Devin (ChatGPT, Gemini, Claude, Copilot, Perplexity, Le Chat) are not pre-allowed since 19 Nov 2026: unreachable in allow-only mode, admitted only by an `allow`/`allowapp` request in the window; anything installed after activation is suspended unless it is a known-safe type), disables safe mode, the Settings factory-reset entry, uninstall, user switching, unknown-source installs, other VPNs and Private DNS;
 - a **DNS filtering VPN** — always-on, forwards to CleanBrowsing Family (proxy/anonymizer category blocked upstream; Cloudflare Families as fallback) plus built-in and downloaded blocklists (adult/soft-adult, anti-piracy streaming and torrents, gambling, DoH/VPN/proxy bypass — seven maintained sources, ~1.1M domains, refreshed every 6 h, plus our own block-only `lists/extra-block.txt`), web proxies / unblockers / translate-cache-archive re-hosting / remote browsers / cloud PCs / downloaders / alternative frontends (~500 hosts), built-in names for social, pirate movie/anime/sports streaming, torrent, gambling, browser-game portals, meme/gossip feeds, image boards, shopping feeds and AI companion / NSFW image-video generator / deepfake sites (Character.AI, Janitor AI, CrushOn, Candy.ai, Civitai, Perchance, nudify/undress tools…), and a domain-keyword heuristic for unknown mirrors; SafeSearch forced; YouTube media hosts blocked (so Discord Watch Together shows no video);
 - a **managed Chrome policy** — incognito off, Secure DNS off, Google/Bing/DDG/Yandex image and video search pages blocked by URL pattern, Google Lens, translate/cache/archive proxies blocked;
-- a **commitment of a chosen length** (days + hours, typed at every commit and renewal, no floor and no cap) — nothing can be relaxed from the phone until it ends; then the app offers Renew / adjust rules / release phone.
+- a **commitment of a chosen length** (days + hours, no floor or cap) — in-app emergency release takes 24 hours. After expiry the app offers Renew / adjust rules / release phone.
 
 ### v4: allow-only web, tighten any time, loosen only in the morning window
 
@@ -100,13 +100,13 @@ Optional: reinstall FocusGuard later without losing anything (`adb install -r`);
 
 ## 3. When the commitment ends
 
-A notification says "Commitment done". **Blocking stays on** until you decide. Menu → **Renew** (pick the length; repeatable), **Settings** (adjust rules), or **Release phone**. During an active commitment those menu entries are hidden.
+A notification says "Commitment done". Blocking continues until a scheduled or manual release. Menu → **Renew** (pick the length; repeatable), **Settings** (adjust rules), or **Release phone**. Cancel any scheduled release before extending or renewing.
 
 ---
 
-## 4. Updating during a commitment
+## 4. Updating in place
 
-A new APK is installed in place, without releasing:
+Current policy disables USB debugging and blocks unknown-source installs during a commitment. After expiry, open a same-signer APK on the phone and choose **Update** before renewing. You do not have to release Device Owner to update. On a test device with ADB available:
 
 ```bash
 adb install -r FocusGuard.apk
@@ -118,7 +118,13 @@ Device Owner, restrictions, suspended apps, the commitment end date, tasks and t
 
 ## 5. Recovery
 
-### 5.1 ADB release (intended exit, phone stays intact)
+### Emergency release (no wipe)
+
+During a commitment, open FocusGuard → menu → **Emergency release (24 hours)** → **Start 24-hour wait**. The home screen shows the deadline and **Cancel emergency release**; the guard notification counts down. Repeating a request or rebooting does not restart the wait. Cancelling before the deadline keeps the commitment; a new request takes another full 24 hours.
+
+Blocking continues during the wait. If the commitment ends sooner, normal manual release is still available. At the deadline (or the next refresh if the phone is off or Android delays the alarm), FocusGuard automatically releases the phone, including its Device Owner and reset-protection policies. This keeps phone data intact but setting up Device Owner again may require a reset. The separate escrow password wait is not shortened.
+
+### 5.1 ADB release (only if debugging is available)
 
 Needs a computer, USB cable, the phone unlocked and USB debugging enabled:
 

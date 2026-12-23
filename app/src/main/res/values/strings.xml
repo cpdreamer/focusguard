@@ -72,6 +72,16 @@
     <string name="commit_length_hours">Hours</string>
     <string name="commit_length_invalid">Enter whole numbers of days and/or hours (at least 1 hour in total)</string>
     <string name="menu_release">Release phone</string>
+    <string name="menu_emergency">Emergency release (24 hours)</string>
+    <string name="emergency_title">Release this phone in 24 hours?</string>
+    <string name="emergency_text">Blocking stays on during the wait. Cancel on the home screen before the deadline to keep your commitment.\n\nAfter 24 hours, FocusGuard automatically stops blocking and gives up Device Owner and its reset protection. Your data stays on the phone. Setting up Device Owner again may require a factory reset.\n\nThis does not unlock the escrow password.</string>
+    <string name="schedule_release">Start 24-hour wait</string>
+    <string name="pending_release">Emergency release: %1$s. Cancel first to renew or extend.</string>
+    <string name="release_due">Release due. Waiting for FocusGuard to finish.</string>
+    <string name="cancel_release">Cancel emergency release</string>
+    <string name="release_cancelled">Release cancelled. Blocking stays on.</string>
+    <string name="release_changed">Release status changed. Check the home screen.</string>
+    <string name="release_countdown">Emergency release</string>
     <string name="menu_escrow">Escrow (reset password)</string>
     <string name="escrow_none">Escrow: none — menu › Escrow to seal the reset-protection account password here (before the commitment)</string>
     <string name="escrow_sealed">Escrow: sealed for %1$s — asking for it takes 72 h (menu › Escrow), cancellable%2$s</string>
@@ -165,7 +175,7 @@
 
     <!-- setup -->
     <string name="setup_title">Set up FocusGuard</string>
-    <string name="setup_intro">FocusGuard blocks distractions with device-owner rights, filters the web, and tells you what to work on next. Once you commit, nothing can be relaxed from the phone until the end date you choose (3 days, a week, …).</string>
+    <string name="setup_intro">FocusGuard blocks distractions with device-owner rights, filters the web, and tells you what to work on next. Choose a commitment length. Emergency release takes 24 hours and can be cancelled during the wait.</string>
     <string name="setup_do_ok">Device owner: active</string>
     <string name="setup_do_missing">Device owner: not active. On a computer with ADB run:\n\nadb shell dpm set-device-owner com.focusguard/.policy.GuardAdminReceiver\n\n(The phone must have no accounts added yet.) You can still try the app without it, but nothing will be enforced.</string>
     <string name="setup_sleep">Sleep</string>
@@ -176,7 +186,7 @@
     <string name="setup_apps_summary">%1$d always blocked · %2$d blocked during work and sleep · %3$d allowed</string>
     <string name="setup_commit">Commit</string>
     <string name="setup_commit_confirm_title">Commit for %1$s?</string>
-    <string name="setup_commit_confirm_text">Until %1$s the blocking cannot be changed or removed from this phone. The only exits are a computer with ADB or a factory reset.</string>
+    <string name="setup_commit_confirm_text">Commit until %1$s. You cannot switch blocking off instantly during a commitment. Emergency release takes 24 hours and can be cancelled before the deadline.</string>
     <string name="setup_vpn_needed">Allow the VPN request to enable web filtering.</string>
     <string name="setup_notifications">Reminders need notification permission.</string>
     <string name="setup_escrow">Escrow: seal the reset-protection password</string>

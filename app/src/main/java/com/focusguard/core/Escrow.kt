@@ -42,10 +42,10 @@ object Escrow {
         sealed && (!commitmentActive || (dueMillis > 0 && nowMillis >= dueMillis))
 
     fun isRevealed(now: Instant = Instant.now()): Boolean =
-        revealed(isSealed, Graph.settings.escrowDueMillis, now.toEpochMilli(), Graph.settings.isCommitmentActive(now))
+        revealed(isSealed, Graph.settings.escrowDueMillis, now.toEpochMilli(), Graph.settings.escrowLocked(now))
 
     fun setup(account: String, password: String, token: String, now: Instant = Instant.now()): Boolean {
-        if (Graph.settings.isCommitmentActive(now) && isSealed) return false
+        if (Graph.settings.escrowLocked(now) && isSealed) return false
         if (account.isBlank() || password.length < 8) return false
         Graph.settings.escrowAccount = account.trim()
         Graph.settings.escrowPassword = password

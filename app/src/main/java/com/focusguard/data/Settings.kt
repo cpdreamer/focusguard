@@ -14,8 +14,7 @@ import java.time.ZoneId
  * Lock model: the user commits for a fixed period (default 7 days). While the commitment is
  * active, rules can only get stricter, except through the daily [window]: an `allow` lands there
  * and nowhere else. Once the commitment has ended, the user can renew, adjust, or release the
- * device from the app. The only exit during the commitment is deliberate: a computer with ADB
- * (see AdbReleaseReceiver), and USB debugging is off while committed.
+ * device from the app. During a commitment the in-app emergency exit takes 24 hours.
  */
 class Settings(context: Context) {
     private val prefs: SharedPreferences =
@@ -32,13 +31,15 @@ class Settings(context: Context) {
      * tightened stays tightened, what was granted through the window stays granted. The window's
      * UTC offset is frozen now.
      */
-    fun startCommitment(now: Instant, duration: Duration, windowRange: String = Window.DEFAULT_RANGE) {
+    @Synchronized
+    fun startCommitment(now: Instant, duration: Duration, windowRange: String = Window.DEFAULT_RANGE): Boolean {
+        if (releaseAt() != null) return false
         prefs.edit()
             .putLong(KEY_COMMIT_START, now.toEpochMilli())
             .putLong(KEY_COMMIT_END, now.plus(duration).toEpochMilli())
-            .remove(KEY_RELEASE_AT)
             .putString(KEY_WINDOW, Window.of(windowRange, ZoneId.systemDefault(), now).toString())
             .apply()
+        return true
     }
 
     /**
@@ -117,18 +118,36 @@ class Settings(context: Context) {
      * Lengthens a running commitment to end at now + [duration]. Stricter only: refused if that is
      * not later than the current end. Start, window and rules are untouched.
      */
+    @Synchronized
     fun extendCommitment(now: Instant, duration: Duration): Boolean {
+        if (releaseAt() != null) return false
         val current = commitmentEnd() ?: return false
         val end = now.plus(duration)
         if (!end.isAfter(current)) return false
-        prefs.edit().putLong(KEY_COMMIT_END, end.toEpochMilli()).remove(KEY_RELEASE_AT).apply()
+        prefs.edit().putLong(KEY_COMMIT_END, end.toEpochMilli()).apply()
         return true
     }
 
     fun releaseAt(): Instant? =
         prefs.getLong(KEY_RELEASE_AT, -1L).takeIf { it > 0 }?.let(Instant::ofEpochMilli)
 
-    /** Schedules a release; refused while the commitment is active unless [force]. */
+    @Synchronized
+    fun requestEmergencyRelease(now: Instant): Boolean {
+        if (!isProvisioned() || !isCommitmentActive(now) || releaseAt() != null) return false
+        val deadline = now.plus(Duration.ofHours(24))
+        prefs.edit().putLong(KEY_RELEASE_AT, deadline.toEpochMilli()).apply()
+        return true
+    }
+
+    @Synchronized
+    fun cancelEmergencyRelease(now: Instant): Boolean {
+        if (releaseAt()?.isAfter(now) != true) return false
+        prefs.edit().remove(KEY_RELEASE_AT).apply()
+        return true
+    }
+
+    /** Immediate release after expiry, or via the privileged ADB receiver. */
+    @Synchronized
     fun requestRelease(now: Instant, force: Boolean = false): Boolean {
         if (!force && isCommitmentActive(now)) return false
         prefs.edit().putLong(KEY_RELEASE_AT, now.toEpochMilli()).apply()
@@ -137,7 +156,20 @@ class Settings(context: Context) {
 
     fun isReleaseDue(now: Instant): Boolean = releaseAt()?.let { !it.isAfter(now) } == true
 
-    fun clearCommitment() = prefs.edit().remove(KEY_COMMIT_END).remove(KEY_COMMIT_START).remove(KEY_RELEASE_AT).apply()
+    fun escrowLocked(now: Instant): Boolean =
+        isCommitmentActive(now) || prefs.getLong(KEY_ESCROW_LOCK_END, -1) > now.toEpochMilli()
+
+    @Synchronized
+    fun finishRelease() {
+        // Dropping Device Owner early must not also shorten the separate password wait.
+        val edit = prefs.edit()
+        if (escrowPassword.isNotEmpty()) {
+            val end = maxOf(prefs.getLong(KEY_ESCROW_LOCK_END, -1), prefs.getLong(KEY_COMMIT_END, -1))
+            edit.putLong(KEY_ESCROW_LOCK_END, end)
+        }
+        edit.remove(KEY_COMMIT_END).remove(KEY_COMMIT_START).remove(KEY_RELEASE_AT)
+            .putBoolean(KEY_PROVISIONED, false).apply()
+    }
 
     /** Minutes from midnight. Defaults: sleep 23:00 -> 07:00. */
     var bedtimeMinute: Int
@@ -262,6 +294,7 @@ class Settings(context: Context) {
         private const val KEY_ESCROW_PASSWORD = "escrow_password"
         private const val KEY_ESCROW_TOKEN = "escrow_token"
         private const val KEY_ESCROW_DUE = "escrow_due"
+        private const val KEY_ESCROW_LOCK_END = "escrow_lock_end"
         private const val KEY_PLAN_SHOWN = "plan_shown"
     }
 }

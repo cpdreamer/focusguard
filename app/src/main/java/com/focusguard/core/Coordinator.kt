@@ -3,6 +3,7 @@ package com.focusguard.core
 import android.app.AlarmManager
 import android.content.Context
 import android.util.Log
+import androidx.work.WorkManager
 import com.focusguard.data.AppDatabase
 import com.focusguard.data.BlockMode
 import com.focusguard.data.Commitment
@@ -16,6 +17,7 @@ import com.focusguard.data.Task
 import com.focusguard.net.BlocklistUpdater
 import com.focusguard.net.ConfigUpdater
 import com.focusguard.net.DnsFilterVpnService
+import com.focusguard.net.PlanUpdater
 import com.focusguard.policy.PolicyController
 import com.focusguard.scheduler.Assignment
 import com.focusguard.scheduler.Interval
@@ -128,12 +130,22 @@ class Coordinator(
             Log.w(TAG, "release due: giving the phone back")
             val pkgs = policy.launchableApps(settings.managedPackages).map { it.packageName }
             policy.releaseDeviceOwner(pkgs)
-            settings.managedPackages = emptySet()
-            settings.clearCommitment()
-            settings.setProvisioned(false)
-            DnsFilterVpnService.stop(context)
-            GuardService.stop(context)
-            return
+            if (!policy.isDeviceOwner) {
+                settings.managedPackages = emptySet()
+                settings.finishRelease()
+                _state.value = null
+                alarms.cancel(AlarmReceiver.pendingIntent(context))
+                DnsFilterVpnService.stop(context)
+                GuardService.stop(context)
+                Reminders.cancelTask(context)
+                PlanUpdater.schedule(context) // cancels the existing plan alarm when not provisioned
+                val work = WorkManager.getInstance(context)
+                for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
+                    work.cancelAllWorkByTag(worker.name)
+                }
+                return
+            }
+            Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
         }
         if (settings.isProvisioned() && policy.isDeviceOwner) {
             policy.applyBaseline(settings.isCommitmentActive(now))
@@ -144,8 +156,8 @@ class Coordinator(
             DnsFilterVpnService.startIfPrepared(context)
             BlocklistUpdater.schedule(context)
             ConfigUpdater.schedule(context)
-            com.focusguard.net.PlanUpdater.scheduleFetch(context)
-            com.focusguard.net.PlanUpdater.schedule(context)
+            PlanUpdater.scheduleFetch(context)
+            PlanUpdater.schedule(context)
         }
         maybePromptCommitmentOver(now)
     }
