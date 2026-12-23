@@ -179,8 +179,10 @@ class Settings(context: Context) {
             val end = maxOf(prefs.getLong(KEY_ESCROW_LOCK_END, -1), prefs.getLong(KEY_COMMIT_END, -1))
             edit.putLong(KEY_ESCROW_LOCK_END, end)
         }
-        edit.remove(KEY_COMMIT_END).remove(KEY_COMMIT_START).remove(KEY_RELEASE_AT)
-            .putBoolean(KEY_PROVISIONED, false).apply()
+        // Flush before the guard process can exit, so a later setup never replays this release.
+        val saved = edit.remove(KEY_COMMIT_END).remove(KEY_COMMIT_START).remove(KEY_RELEASE_AT)
+            .putBoolean(KEY_PROVISIONED, false).commit()
+        if (!saved) android.util.Log.e("Settings", "Failed to persist released state")
     }
 
     /** Minutes from midnight. Defaults: sleep 23:00 -> 07:00. */

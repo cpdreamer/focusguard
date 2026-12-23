@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -132,9 +133,15 @@ class Coordinator(
             policy.releaseDeviceOwner(pkgs)
             if (!policy.isDeviceOwner) {
                 settings.managedPackages = emptySet()
-                settings.finishRelease(now)
+                withContext(Dispatchers.IO) { settings.finishRelease(now) }
                 _state.value = null
                 alarms.cancel(AlarmReceiver.pendingIntent(context))
+                try {
+                    updateReminder(now.atZone(zone), null)
+                } catch (e: android.database.SQLException) {
+                    Log.e(TAG, "Failed to record interrupted slot on release", e)
+                    Reminders.cancelTask(context)
+                }
                 DnsFilterVpnService.stop(context)
                 GuardService.stop(context)
                 PlanUpdater.schedule(context) // cancels the existing plan alarm when not provisioned
@@ -142,7 +149,6 @@ class Coordinator(
                 for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
                     work.cancelAllWorkByTag(worker.name)
                 }
-                updateReminder(now.atZone(zone), null)
                 return
             }
             Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
