@@ -64,3 +64,6 @@ allow forms.hsforms.com
 allow forms.hsforms.net
 allow static.hsappstatic.net
 allow toeflresources.com
+# TOEFL portals (TestReady is also under ets.org)
+allow toefl.org
+allow toefl.com
