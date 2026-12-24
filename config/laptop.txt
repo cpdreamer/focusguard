@@ -57,3 +57,10 @@ allow pay.flywire.com
 allow commerce.cashnet.com
 allow submit.slideroom.com
 allow commonapp.my.site.com
+# 2026-12-24 TOEFL: ETS practice tests, launch forms and TOEFL Resources
+allow ets.org
+allow js.hsforms.net
+allow forms.hsforms.com
+allow forms.hsforms.net
+allow static.hsappstatic.net
+allow toeflresources.com

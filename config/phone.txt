@@ -27,3 +27,10 @@ unallow devinapps.com
 unallow github.com
 # 2026-12-01 22:38 re-issued (new line text so devices apply it again; clears any pending/granted allow)
 unallow  devinapps.com
+# 2026-12-24 TOEFL: ETS practice tests, launch forms and TOEFL Resources
+allow ets.org
+allow js.hsforms.net
+allow forms.hsforms.com
+allow forms.hsforms.net
+allow static.hsappstatic.net
+allow toeflresources.com
