@@ -38,12 +38,16 @@ class RulesStore(
     }
 
     override suspend fun appState(packageName: String): Directives.AppState {
-        if (!policy.isInstalled(packageName)) return Directives.AppState.NOT_INSTALLED
         val userRule = db.appRules().all().firstOrNull { it.packageName == packageName }?.mode
-        val app = policy.launchableApps(listOf(packageName)).firstOrNull { it.packageName == packageName }
-            ?: return Directives.AppState.NOT_INSTALLED
-        return if (policy.blockedForGood(app, userRule)) Directives.AppState.BLOCKED_FOR_GOOD else Directives.AppState.REQUESTABLE
+        val app = policy.installedApp(packageName) ?: return Directives.AppState.NOT_INSTALLED
+        return when {
+            !policy.canRequest(app, userRule) -> Directives.AppState.BLOCKED_FOR_GOOD
+            userRule == BlockMode.FOCUS_ONLY -> Directives.AppState.FOCUS_RULE
+            else -> Directives.AppState.REQUESTABLE
+        }
     }
+
+    override suspend fun clearFocusRule(packageName: String) = db.appRules().deleteFocusRule(packageName)
 
     override val frpAccount: String? get() = settings.frpAccountId
 

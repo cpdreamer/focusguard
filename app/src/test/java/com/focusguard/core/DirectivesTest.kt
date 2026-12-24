@@ -28,9 +28,12 @@ class DirectivesTest {
             return true
         }
         val forGood = mutableSetOf("com.android.chrome")   // browser: blocked for good even without a rule
+        val focus = mutableSetOf<String>()
+        override suspend fun clearFocusRule(packageName: String) { focus.remove(packageName) }
         override suspend fun appState(packageName: String) = when {
             packageName !in installed -> Directives.AppState.NOT_INSTALLED
             packageName in blockedApps || packageName in forGood -> Directives.AppState.BLOCKED_FOR_GOOD
+            packageName in focus -> Directives.AppState.FOCUS_RULE
             else -> Directives.AppState.REQUESTABLE
         }
         var frp: String? = null
@@ -139,6 +142,43 @@ class DirectivesTest {
         assertTrue(run("# comment").ok)
         assertTrue(run("").ok)
         assertFalse(run("frobnicate x").ok)
+    }
+
+    @Test
+    fun `explicit focus restriction waits for a new grant even with an old grant`() {
+        val pkg = "com.worldline.wallet"
+        store.focus += pkg
+        store.rules = RuleBook(grantedApps = setOf(pkg))
+        assertTrue(run("allowapp $pkg").ok)
+        promote(nextMorning.minusMillis(1))
+        assertTrue(pkg in store.focus)
+        promote(nextMorning)
+        assertFalse(pkg in store.focus)
+        assertTrue(pkg in store.rules.grantedApps)
+    }
+
+    @Test
+    fun `app cancellation never cancels a website with the same name`() {
+        val pkg = "com.worldline.wallet"
+        assertTrue(run("allow $pkg").ok)
+        assertTrue(run("allowapp $pkg").ok)
+        assertTrue(runBlocking { d.cancelApp(pkg) }.ok)
+        assertFalse(runBlocking { d.cancelApp(pkg) }.ok)
+        promote(nextMorning)
+        assertTrue(pkg in store.rules.granted)
+        assertFalse(pkg in store.rules.grantedApps)
+    }
+
+    @Test
+    fun `a newly blocked app cannot land even with a focus rule`() {
+        val pkg = "com.worldline.wallet"
+        store.focus += pkg
+        assertTrue(run("allowapp $pkg").ok)
+        store.forGood += pkg
+        promote(nextMorning)
+        assertTrue(pkg in store.focus)
+        assertTrue(store.rules.pendingApps.isEmpty())
+        assertTrue(store.rules.grantedApps.isEmpty())
     }
 
     @Test

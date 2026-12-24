@@ -36,7 +36,7 @@ No root, no bootloader unlock, no custom ROM, no TLS interception. Runs fully of
 
 ## 1. Install (one-time, ~1 hour)
 
-Device Owner can only be set on a phone with **no accounts**. That means one factory reset. Do not skip the backup checks.
+For [phone-only setup, existing accounts and APK updates](PHONE-SETUP.md), follow the Galaxy guide. Device Owner provisioning requires a phone with **no accounts**. A reset isn't necessarily required. Do not skip the backup checks.
 
 ### 1.1 Backup — verify each line before resetting
 
