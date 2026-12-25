@@ -67,3 +67,10 @@ allow toeflresources.com
 # TOEFL portals (TestReady is also under ets.org)
 allow toefl.org
 allow toefl.com
+allow toefltestready.com
+allow b9ncnp1c.api.commercecloud.salesforce.com
+allow cdn.cookielaw.org
+allow geolocation.onetrust.com
+allow ets2-org.my.site.com
+allow ets2-org.my.salesforce-scrt.com
+allow ets.custhelp.com
