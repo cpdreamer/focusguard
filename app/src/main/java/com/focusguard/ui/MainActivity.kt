@@ -49,13 +49,22 @@ class MainActivity : AppCompatActivity() {
         b.tasks.adapter = tasksAdapter
         b.fab.setOnClickListener { startActivity(TaskEditActivity.intent(this, null)) }
         b.status.setOnClickListener { if (!Graph.settings.isProvisioned()) startActivity(Intent(this, SetupActivity::class.java)) }
+        b.cancelRelease.setOnClickListener {
+            val cancelled = Graph.settings.cancelEmergencyRelease(Instant.now())
+            Ui.toast(this, if (cancelled) R.string.release_cancelled else R.string.release_changed)
+            renderStatus()
+            Graph.coordinator.refreshAsync("cancel-release")
+        }
 
         b.btnStart.setOnClickListener { Graph.coordinator.markStarted(); render(Graph.coordinator.state.value) }
         b.btnDone.setOnClickListener { currentTaskId()?.let { id -> lifecycleScope.launch { Graph.coordinator.markDone(id) } } }
         b.btnSkip.setOnClickListener { lifecycleScope.launch { Graph.coordinator.skipCurrentSlot() } }
         b.btnSlipped.setOnClickListener { SlippedDialog.show(this) }
 
-        lifecycleScope.launch { Graph.coordinator.state.collectLatest { render(it) } }
+        lifecycleScope.launch { Graph.coordinator.state.collectLatest {
+            renderStatus()
+            render(it)
+        } }
         lifecycleScope.launch { Graph.db.tasks().observeOpen().collectLatest { tasks ->
             tasksAdapter.submit(tasks)
             b.tasksEmpty.visibility = if (tasks.isEmpty()) View.VISIBLE else View.GONE
@@ -80,10 +89,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPrepareOptionsMenu(menu: android.view.Menu): Boolean {
-        val active = Graph.settings.isCommitmentActive(Instant.now())
-        menu.findItem(R.id.menu_release).isVisible = !active && Graph.settings.isProvisioned()
+        val s = Graph.settings
+        val now = Instant.now()
+        val active = s.isCommitmentActive(now)
+        val canCommit = s.isProvisioned() && s.releaseAt() == null
+        menu.findItem(R.id.menu_emergency).isVisible = active && canCommit
+        menu.findItem(R.id.menu_release).isVisible = !active && s.isProvisioned() && !s.isReleaseDue(now)
         menu.findItem(R.id.menu_renew).apply {
-            isVisible = Graph.settings.isProvisioned()
+            isVisible = canCommit
             setTitle(if (active) R.string.menu_extend else R.string.menu_renew)
         }
         return super.onPrepareOptionsMenu(menu)
@@ -95,8 +108,9 @@ class MainActivity : AppCompatActivity() {
             R.id.menu_blocking -> startActivity(Intent(this, BlockingActivity::class.java))
             R.id.menu_review -> startActivity(Intent(this, ReviewActivity::class.java))
             R.id.menu_settings -> startActivity(Intent(this, SettingsActivity::class.java))
-            R.id.menu_escrow -> escrowDialog()
+            R.id.menu_escrow -> EscrowUi.open(this)
             R.id.menu_renew -> renew()
+            R.id.menu_emergency -> confirmEmergencyRelease()
             R.id.menu_release -> confirmRelease()
             else -> return super.onOptionsItemSelected(item)
         }
@@ -108,7 +122,10 @@ class MainActivity : AppCompatActivity() {
         if (s.isCommitmentActive(Instant.now())) { extend(); return }
         Ui.pickCommitmentLength(this) { duration ->
             if (s.isCommitmentActive(Instant.now())) { Ui.toast(this, R.string.locked_toast); return@pickCommitmentLength }
-            s.startCommitment(Instant.now(), duration)
+            if (!s.isProvisioned() || !s.startCommitment(Instant.now(), duration)) {
+                Ui.toast(this, R.string.release_changed)
+                return@pickCommitmentLength
+            }
             Graph.coordinator.refreshAsync("renew")
             Toast.makeText(this, getString(R.string.renew_done, Ui.durationText(duration)), Toast.LENGTH_SHORT).show()
             renderStatus()
@@ -132,35 +149,17 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun escrowDialog() {
-        val now = Instant.now()
-        when {
-            com.focusguard.core.Escrow.isRevealed(now) -> MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.menu_escrow)
-                .setMessage(getString(R.string.escrow_show, Graph.settings.escrowAccount, Graph.settings.escrowPassword))
-                .setPositiveButton(android.R.string.ok, null).show()
-            !com.focusguard.core.Escrow.isSealed -> EscrowUi.setupDialog(this)
-            com.focusguard.core.Escrow.due != null -> MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.menu_escrow)
-                .setMessage(getString(R.string.escrow_requested, com.focusguard.core.Escrow.fmt(com.focusguard.core.Escrow.due!!)))
-                .setNegativeButton(android.R.string.ok, null)
-                .setPositiveButton(R.string.escrow_cancel_request) { _, _ -> com.focusguard.core.Escrow.cancel(this); Ui.toast(this, R.string.escrow_cancelled_toast) }
-                .show()
-            else -> {
-                val phrase = android.widget.EditText(this).apply { hint = getString(R.string.escrow_phrase) }
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.escrow_request_title)
-                    .setMessage(getString(R.string.escrow_request_text, com.focusguard.core.Escrow.DELAY_HOURS))
-                    .setView(phrase)
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .setPositiveButton(R.string.escrow_request_button) { _, _ ->
-                        if (phrase.text.toString().trim() != getString(R.string.escrow_phrase)) { Ui.toast(this, R.string.escrow_phrase_wrong); return@setPositiveButton }
-                        val at = com.focusguard.core.Escrow.request(this)
-                        if (at != null) android.widget.Toast.makeText(this, getString(R.string.escrow_requested, com.focusguard.core.Escrow.fmt(at)), android.widget.Toast.LENGTH_LONG).show()
-                    }
-                    .show()
+    private fun confirmEmergencyRelease() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.emergency_title)
+            .setMessage(R.string.emergency_text)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.schedule_release) { _, _ ->
+                if (!Graph.settings.requestEmergencyRelease(Instant.now())) Ui.toast(this, R.string.release_changed)
+                renderStatus()
+                Graph.coordinator.refreshAsync("emergency-release")
             }
-        }
+            .show()
     }
 
     private fun confirmRelease() {
@@ -182,14 +181,22 @@ class MainActivity : AppCompatActivity() {
     private fun renderStatus() {
         val s = Graph.settings
         val now = Instant.now()
-        b.status.text = when {
+        val end = s.commitmentEnd()
+        val deadline = s.releaseAt()
+        val pending = deadline != null && deadline.isAfter(now)
+        b.cancelRelease.visibility = if (pending) View.VISIBLE else View.GONE
+        val status = when {
             !s.isProvisioned() -> getString(R.string.main_not_provisioned)
-            s.isCommitmentActive(now) -> {
-                val end = s.commitmentEnd()!!
+            end != null && end.isAfter(now) -> {
                 val days = Duration.between(now, end).toDays().toInt() + 1
                 getString(R.string.main_commitment, days, Ui.instantDate(end))
             }
             else -> getString(R.string.main_commitment_over)
+        }
+        b.status.text = when {
+            deadline == null -> status
+            pending -> "$status\n" + getString(R.string.pending_release, Ui.dateTime(deadline.toEpochMilli()))
+            else -> getString(R.string.release_due)
         }
         invalidateOptionsMenu()
     }
@@ -209,7 +216,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render(state: Coordinator.State?) {
-        if (state == null) return
+        b.nowCard.visibility = if (state == null) View.GONE else View.VISIBLE
+        if (state == null) {
+            b.infeasible.visibility = View.GONE
+            b.tomorrow.text = ""
+            return
+        }
         val now = ZonedDateTime.now()
         val cur = state.current
         when {

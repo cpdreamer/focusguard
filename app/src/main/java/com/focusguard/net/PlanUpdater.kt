@@ -51,6 +51,7 @@ class PlanUpdater(appContext: Context, params: WorkerParameters) : CoroutineWork
 
     class AlarmReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (!Graph.settings.isProvisioned()) return
             val title = intent.getStringExtra(EXTRA_TITLE) ?: return
             val action = intent.getStringExtra(EXTRA_ACTION) ?: ""
             val key = intent.getStringExtra(EXTRA_KEY) ?: return
@@ -90,6 +91,7 @@ class PlanUpdater(appContext: Context, params: WorkerParameters) : CoroutineWork
             val alarms = context.getSystemService(AlarmManager::class.java)
             val pi = pending(context, null)
             alarms.cancel(pi)
+            if (!Graph.settings.isProvisioned()) return
             val e = next(parse(Graph.settings.planText), Graph.settings.planShown, LocalDateTime.now()) ?: return
             val trigger = e.at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
             val epi = pending(context, e)

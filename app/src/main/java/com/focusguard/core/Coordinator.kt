@@ -3,6 +3,7 @@ package com.focusguard.core
 import android.app.AlarmManager
 import android.content.Context
 import android.util.Log
+import androidx.work.WorkManager
 import com.focusguard.data.AppDatabase
 import com.focusguard.data.BlockMode
 import com.focusguard.data.Commitment
@@ -16,6 +17,7 @@ import com.focusguard.data.Task
 import com.focusguard.net.BlocklistUpdater
 import com.focusguard.net.ConfigUpdater
 import com.focusguard.net.DnsFilterVpnService
+import com.focusguard.net.PlanUpdater
 import com.focusguard.policy.PolicyController
 import com.focusguard.scheduler.Assignment
 import com.focusguard.scheduler.Interval
@@ -24,12 +26,14 @@ import com.focusguard.scheduler.Planner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -123,17 +127,32 @@ class Coordinator(
 
     // ------------------------------------------------------------------ commitment / release
 
-    private fun handleCommitmentLifecycle(now: Instant) {
+    private suspend fun handleCommitmentLifecycle(now: Instant) {
         if (settings.isReleaseDue(now)) {
             Log.w(TAG, "release due: giving the phone back")
             val pkgs = policy.launchableApps(settings.managedPackages).map { it.packageName }
             policy.releaseDeviceOwner(pkgs)
-            settings.managedPackages = emptySet()
-            settings.clearCommitment()
-            settings.setProvisioned(false)
-            DnsFilterVpnService.stop(context)
-            GuardService.stop(context)
-            return
+            // Owner removal is irreversible. Finish cleanup even if the requesting activity rotates.
+            if (!policy.isDeviceOwner) return withContext(NonCancellable + Dispatchers.IO) {
+                settings.managedPackages = emptySet()
+                settings.finishRelease(now)
+                _state.value = null
+                alarms.cancel(AlarmReceiver.pendingIntent(context))
+                try {
+                    updateReminder(now.atZone(zone), null)
+                } catch (e: android.database.SQLException) {
+                    Log.e(TAG, "Failed to record interrupted slot on release", e)
+                    Reminders.cancelTask(context)
+                }
+                DnsFilterVpnService.stop(context)
+                GuardService.stop(context)
+                PlanUpdater.schedule(context) // cancels the existing plan alarm when not provisioned
+                val work = WorkManager.getInstance(context)
+                for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
+                    work.cancelAllWorkByTag(worker.name)
+                }
+            }
+            Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
         }
         if (settings.isProvisioned() && policy.isDeviceOwner) {
             policy.applyBaseline(settings.isCommitmentActive(now))
@@ -144,8 +163,8 @@ class Coordinator(
             DnsFilterVpnService.startIfPrepared(context)
             BlocklistUpdater.schedule(context)
             ConfigUpdater.schedule(context)
-            com.focusguard.net.PlanUpdater.scheduleFetch(context)
-            com.focusguard.net.PlanUpdater.schedule(context)
+            PlanUpdater.scheduleFetch(context)
+            PlanUpdater.schedule(context)
         }
         maybePromptCommitmentOver(now)
     }
@@ -238,12 +257,14 @@ class Coordinator(
 
     /** User tapped "Start": the slot now counts as worked. */
     fun markStarted() {
+        if (!settings.isProvisioned()) return
         settings.currentStarted = true
         Reminders.cancelTask(context)
         GuardService.updateNotification(context, _state.value?.mode ?: Mode.WORK, _state.value?.current)
     }
 
     suspend fun markDone(taskId: Long) {
+        if (!settings.isProvisioned()) return
         val task = db.tasks().byId(taskId) ?: return
         val now = ZonedDateTime.now(zone)
         val start = if (settings.currentTaskId == taskId && settings.currentSlotStart > 0) settings.currentSlotStart else now.toInstant().toEpochMilli()
@@ -258,6 +279,7 @@ class Coordinator(
 
     /** User cannot work this slot: silence until the slot ends, replan. */
     suspend fun skipCurrentSlot() {
+        if (!settings.isProvisioned()) return
         val end = settings.currentSlotEnd
         val now = System.currentTimeMillis()
         settings.snoozeUntil = if (end > now) end else now + 30 * 60_000L
@@ -275,6 +297,7 @@ class Coordinator(
      * Implemented as a 10-minute snooze followed by a normal refresh, plus a journal hook.
      */
     suspend fun slipped(note: String?) {
+        if (!settings.isProvisioned()) return
         val now = System.currentTimeMillis()
         val taskId = settings.currentTaskId
         if (taskId != -1L) {

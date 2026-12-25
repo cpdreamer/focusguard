@@ -90,6 +90,9 @@ interface AppRuleDao {
 
     @Query("DELETE FROM app_rules WHERE packageName = :pkg")
     suspend fun delete(pkg: String)
+
+    @Query("DELETE FROM app_rules WHERE packageName = :pkg AND mode = 'FOCUS_ONLY'")
+    suspend fun deleteFocusRule(pkg: String)
 }
 
 @Dao

@@ -43,7 +43,7 @@ class DnsFilterVpnService : VpnService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        if (!Graph.settings.isProvisioned()) {
             stopTunnel()
             stopSelf()
             return START_NOT_STICKY
@@ -127,7 +127,6 @@ class DnsFilterVpnService : VpnService() {
 
     companion object {
         private const val TAG = "DnsFilterVpn"
-        const val ACTION_STOP = "com.focusguard.STOP_VPN"
 
         const val TUN_V4 = "10.111.222.1"
         const val DNS_V4 = "10.111.222.2"
@@ -163,7 +162,7 @@ class DnsFilterVpnService : VpnService() {
         }
 
         fun stop(context: Context) {
-            runCatching { context.startService(Intent(context, DnsFilterVpnService::class.java).setAction(ACTION_STOP)) }
+            runCatching { context.stopService(Intent(context, DnsFilterVpnService::class.java)) }
                 .onFailure { Log.w(TAG, "stop failed", it) }
         }
     }

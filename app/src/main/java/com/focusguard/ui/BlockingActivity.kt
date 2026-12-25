@@ -9,7 +9,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.room.withTransaction
 import com.focusguard.R
+import com.focusguard.core.Directives
 import com.focusguard.core.Graph
 import com.focusguard.data.AppRule
 import com.focusguard.data.BlockMode
@@ -28,7 +30,7 @@ import java.time.Instant
 
 /**
  * Shows every launchable app with its effective mode, plus user-added blocked domains.
- * Tapping an app cycles its mode; while the commitment is active only stricter changes are accepted.
+ * During a commitment, app access goes through the same window as web requests.
  */
 class BlockingActivity : AppCompatActivity() {
 
@@ -36,8 +38,10 @@ class BlockingActivity : AppCompatActivity() {
     private val adapter = Adapter(::onRowClick)
 
     private sealed class Row {
+        data class Status(val text: String) : Row()
         data class Header(val title: String) : Row()
-        data class App(val app: PolicyController.InstalledApp, val mode: BlockMode, val userRule: BlockMode?) : Row()
+        data class Pending(val pkg: String, val label: String, val deadline: Long) : Row()
+        data class App(val app: PolicyController.InstalledApp, val mode: BlockMode, val requestable: Boolean) : Row()
         data class Domain(val rule: DomainRule) : Row()
     }
 
@@ -47,6 +51,7 @@ class BlockingActivity : AppCompatActivity() {
         setContentView(b.root)
         b.toolbar.title = getString(R.string.blocking_title)
         b.toolbar.setNavigationOnClickListener { finish() }
+        b.header.visibility = View.GONE
         b.list.layoutManager = LinearLayoutManager(this)
         b.list.adapter = adapter
         b.fab.setOnClickListener { addDomainDialog() }
@@ -61,25 +66,43 @@ class BlockingActivity : AppCompatActivity() {
 
     private fun reload() {
         lifecycleScope.launch {
+            val active = locked()
             val rows = withContext(Dispatchers.IO) {
                 val rules = Graph.db.appRules().all().associate { it.packageName to it.mode }
                 val start = Graph.settings.commitmentStartMillis()
-                val apps = Graph.policy.launchableApps(Graph.settings.managedPackages)
+                val book = Graph.settings.rules
+                val apps = Graph.policy.launchableApps(Graph.settings.managedPackages + book.pendingApps.keys)
                     .filter { it.packageName != packageName }
-                    .map { app -> Row.App(app, Graph.policy.decide(app, rules[app.packageName], start, Graph.settings.rules.grantedApps), rules[app.packageName]) }
+                    .map { app ->
+                        val rule = rules[app.packageName]
+                        val mode = Graph.policy.decide(app, rule, start, book.grantedApps)
+                        Row.App(app, mode, active && mode != BlockMode.ALLOW &&
+                            app.packageName !in book.pendingApps && Graph.policy.canRequest(app, rule))
+                    }
                     .sortedWith(compareBy<Row.App> { it.mode.ordinal }.thenBy { it.app.label.lowercase() })
                 val domains = Graph.db.domainRules().all().filter { it.blocked }.sortedBy { it.host }.map { Row.Domain(it) }
-                buildList {
+                buildList<Row> {
+                    if (book.pendingApps.isNotEmpty()) {
+                        add(Row.Header(getString(R.string.app_waiting, book.pendingApps.size, Directives.MAX_PENDING)))
+                        for ((pkg, time) in book.pendingApps.entries.sortedBy { it.value }) {
+                            val label = apps.find { it.app.packageName == pkg }?.app?.label ?: pkg
+                            add(Row.Pending(pkg, label, time))
+                        }
+                    }
+                    val (eligible, other) = apps.partition { it.requestable }
+                    if (eligible.isNotEmpty()) {
+                        add(Row.Header(getString(R.string.app_eligible)))
+                        addAll(eligible)
+                    }
                     add(Row.Header(getString(R.string.blocking_apps)))
-                    addAll(apps)
+                    addAll(other)
                     add(Row.Header(getString(R.string.blocking_domains)))
                     addAll(domains)
                 }
             }
-            adapter.submit(rows)
             val stats = Graph.stats
             val recent = stats.recentBlocked().takeLast(5).ifEmpty { listOf(getString(R.string.blocking_none)) }
-            b.header.text = listOf(
+            val status = listOf(
                 getString(
                     R.string.blocking_status,
                     yesNo(Graph.policy.isDeviceOwner),
@@ -91,8 +114,9 @@ class BlockingActivity : AppCompatActivity() {
                 allowOnlyLine(),
                 frpLine(),
                 com.focusguard.core.Escrow.statusLine(this@BlockingActivity),
-                if (locked()) getString(R.string.blocking_locked_hint) else "",
             ).filter { it.isNotEmpty() }.joinToString("\n")
+            val hint = if (active) getString(R.string.blocking_locked_hint, Graph.settings.window().toString()) else ""
+            adapter.submit(listOf(Row.Status(listOf(hint, status).filter { it.isNotEmpty() }.joinToString("\n\n"))) + rows)
         }
     }
 
@@ -109,7 +133,7 @@ class BlockingActivity : AppCompatActivity() {
         val s = Graph.settings
         if (!s.allowOnly()) return getString(R.string.blocking_blocklist_mode)
         val r = s.rules
-        val pending = (r.pending.entries + r.pendingApps.entries).sortedBy { it.value }
+        val pending = r.pending.entries.sortedBy { it.value }
             .joinToString(", ") { "${it.key} @ ${Ui.dateTime(it.value)}" }
             .ifEmpty { getString(R.string.blocking_none) }
         return getString(
@@ -120,9 +144,51 @@ class BlockingActivity : AppCompatActivity() {
 
     private fun onRowClick(row: Row) {
         when (row) {
-            is Row.App -> cycleApp(row)
+            is Row.App -> if (row.requestable) requestApp(row) else cycleApp(row)
+            is Row.Pending -> MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.app_cancel_title, row.label))
+                .setMessage(getString(R.string.app_pending_time, Ui.dateTime(row.deadline), row.pkg))
+                .setNegativeButton(R.string.app_keep, null)
+                .setPositiveButton(R.string.app_cancel) { _, _ ->
+                    applyChange { Graph.directives.cancelApp(row.pkg) }
+                }.show()
             is Row.Domain -> removeDomain(row.rule)
-            is Row.Header -> Unit
+            is Row.Header, is Row.Status -> Unit
+        }
+    }
+
+    private fun requestApp(row: Row.App) {
+        val pkg = row.app.packageName
+        val deadline = Graph.settings.window().lands(Instant.now()).toEpochMilli()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.app_request_title, row.app.label))
+            .setMessage(getString(R.string.app_request_message, pkg, Ui.dateTime(deadline)))
+            .setPositiveButton(R.string.app_request) { _, _ ->
+                applyChange { Graph.directives.apply("allowapp $pkg", Instant.now()) }
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .setNeutralButton(R.string.app_block) { _, _ -> confirmBlock(row) }
+            .show()
+    }
+
+    private fun confirmBlock(row: Row.App) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.app_block_title, row.app.label))
+            .setMessage(R.string.app_block_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.app_block) { _, _ ->
+                applyChange { Graph.directives.apply("blockapp ${row.app.packageName}", Instant.now()) }
+            }.show()
+    }
+
+    private fun applyChange(change: suspend () -> Directives.Result) {
+        lifecycleScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                change().also { if (it.ok) Graph.coordinator.refresh("directive") }
+            }
+            Toast.makeText(this@BlockingActivity, result.toString(), Toast.LENGTH_LONG).show()
+            reload()
+            if (result.ok) b.list.scrollToPosition(0)
         }
     }
 
@@ -134,9 +200,19 @@ class BlockingActivity : AppCompatActivity() {
             BlockMode.ALWAYS -> BlockMode.ALLOW
         }
         if (locked() && next.ordinal < row.mode.ordinal) { Ui.toast(this, R.string.locked_toast); return }
+        if (next == BlockMode.ALWAYS) { confirmBlock(row); return }
         lifecycleScope.launch {
-            Graph.db.appRules().upsert(AppRule(row.app.packageName, next))
-            Graph.coordinator.refresh("app-rule")
+            val changed = Graph.db.withTransaction {
+                val dao = Graph.db.appRules()
+                val pkg = row.app.packageName
+                // A remote block might have arrived since the row was rendered.
+                val rule = dao.all().find { it.packageName == pkg }?.mode
+                val current = Graph.policy.decide(row.app, rule, Graph.settings.commitmentStartMillis(), Graph.settings.rules.grantedApps)
+                if (locked() && next.ordinal < current.ordinal) return@withTransaction false
+                dao.upsert(AppRule(pkg, next))
+                true
+            }
+            if (changed) Graph.coordinator.refresh("app-rule") else Ui.toast(this@BlockingActivity, R.string.locked_toast)
             reload()
         }
     }
@@ -155,12 +231,7 @@ class BlockingActivity : AppCompatActivity() {
             .setPositiveButton(R.string.action_add) { _, _ ->
                 val text = input.text?.toString().orEmpty().trim()
                 val line = if (text.contains(' ')) text else "block ${DomainFilter.normalize(text)}"
-                lifecycleScope.launch {
-                    val result = Graph.directives.apply(line, Instant.now())
-                    if (result.ok) Graph.coordinator.refresh("directive")
-                    Toast.makeText(this@BlockingActivity, result.toString(), Toast.LENGTH_LONG).show()
-                    reload()
-                }
+                applyChange { Graph.directives.apply(line, Instant.now()) }
             }
             .show()
     }
@@ -189,27 +260,45 @@ class BlockingActivity : AppCompatActivity() {
         override fun onBindViewHolder(h: VH, position: Int) {
             val row = items[position]
             val ctx = h.b.root.context
+            h.b.root.setOnClickListener(null)
+            h.b.root.isClickable = false
+            h.b.trailing.text = ""
+            h.b.sub.visibility = View.GONE
+            h.b.title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
             when (row) {
+                is Row.Status -> {
+                    h.b.title.text = row.text
+                    h.b.title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
+                }
+                is Row.Pending -> {
+                    h.b.title.text = row.label
+                    h.b.sub.visibility = View.VISIBLE
+                    h.b.sub.text = ctx.getString(R.string.app_pending_time, Ui.dateTime(row.deadline), row.pkg)
+                    h.b.trailing.setText(R.string.app_cancel)
+                    h.b.trailing.setTextColor(ctx.getColor(R.color.primary))
+                    h.b.root.setOnClickListener { onClick(row) }
+                }
                 is Row.Header -> {
                     h.b.title.text = row.title
                     h.b.title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
-                    h.b.sub.visibility = View.GONE
-                    h.b.trailing.text = ""
-                    h.b.root.isClickable = false
                 }
                 is Row.App -> {
                     h.b.title.text = row.app.label
-                    h.b.title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
                     h.b.sub.visibility = View.VISIBLE
-                    h.b.sub.text = row.app.packageName
-                    h.b.trailing.text = ctx.getString(
+                    val mode = ctx.getString(
                         when (row.mode) {
                             BlockMode.ALLOW -> R.string.mode_allow
                             BlockMode.FOCUS_ONLY -> R.string.mode_focus
                             BlockMode.ALWAYS -> R.string.mode_always
                         }
                     )
-                    h.b.trailing.setTextColor(ctx.getColor(if (row.mode == BlockMode.ALLOW) R.color.muted else R.color.warn))
+                    h.b.sub.text = if (row.requestable) "$mode\n${row.app.packageName}" else row.app.packageName
+                    h.b.trailing.text = if (row.requestable) ctx.getString(R.string.app_request) else mode
+                    h.b.trailing.setTextColor(ctx.getColor(when {
+                        row.requestable -> R.color.primary
+                        row.mode == BlockMode.ALLOW -> R.color.muted
+                        else -> R.color.warn
+                    }))
                     h.b.root.isClickable = true
                     h.b.root.setOnClickListener { onClick(row) }
                 }

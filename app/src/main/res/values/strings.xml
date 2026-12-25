@@ -72,7 +72,18 @@
     <string name="commit_length_hours">Hours</string>
     <string name="commit_length_invalid">Enter whole numbers of days and/or hours (at least 1 hour in total)</string>
     <string name="menu_release">Release phone</string>
+    <string name="menu_emergency">Emergency release (24 hours)</string>
+    <string name="emergency_title">Release this phone in 24 hours?</string>
+    <string name="emergency_text">Blocking stays on during the wait. Cancel on the home screen before the deadline to keep your commitment.\n\nAfter 24 hours, FocusGuard automatically stops blocking and gives up Device Owner and its reset protection. No reset or escrow password is needed. Your data stays on the phone.\n\nSetting up Device Owner again may require a fresh setup. Release does not reveal the escrow password.</string>
+    <string name="schedule_release">Start 24-hour wait</string>
+    <string name="pending_release">Emergency release: %1$s. Cancel first to renew or extend.</string>
+    <string name="release_due">Release due. Waiting for FocusGuard to finish.</string>
+    <string name="cancel_release">Cancel emergency release</string>
+    <string name="release_cancelled">Release cancelled. Blocking stays on.</string>
+    <string name="release_changed">Release status changed. Check the home screen.</string>
+    <string name="release_countdown">Emergency release</string>
     <string name="menu_escrow">Escrow (reset password)</string>
+    <string name="escrow_time_unavailable">Cannot verify escrow time. Connect to the internet and try again.</string>
     <string name="escrow_none">Escrow: none — menu › Escrow to seal the reset-protection account password here (before the commitment)</string>
     <string name="escrow_sealed">Escrow: sealed for %1$s — asking for it takes 72 h (menu › Escrow), cancellable%2$s</string>
     <string name="escrow_no_token">; WARNING no GitHub token, a request would be silent</string>
@@ -95,7 +106,7 @@
     <string name="escrow_cancel_request">Cancel the request</string>
     <string name="escrow_cancelled_toast">Request cancelled, password stays sealed</string>
     <string name="escrow_ready_title">FocusGuard: reset password available</string>
-    <string name="escrow_ready_text">72 h passed since your request. Menu › Escrow shows it. Still sure?</string>
+    <string name="escrow_ready_text">Open Escrow (reset password) from setup or the home menu.</string>
     <string name="release_confirm_title">Release the phone?</string>
     <string name="release_confirm_text">All blocking stops and FocusGuard gives up device-owner rights. You can set it up again later (requires a factory reset).</string>
     <string name="renew_done">Committed for %1$s more.</string>
@@ -153,7 +164,19 @@
     <string name="blocking_domains">Extra blocked domains</string>
     <string name="blocking_domain_hint">Domain to block (e.g. example.com)</string>
     <string name="blocking_domain_invalid">Not a valid domain</string>
-    <string name="blocking_locked_hint">During the commitment you can only make rules stricter.</string>
+    <string name="blocking_locked_hint">App and website window: %1$s. Tap Request below for an app, or + for a website. Allow at least 8 hours. Blocks take effect immediately.</string>
+    <string name="app_waiting">App requests · %1$d/%2$d waiting</string>
+    <string name="app_eligible">Request app access</string>
+    <string name="app_request">Request</string>
+    <string name="app_request_title">Allow %1$s?</string>
+    <string name="app_request_message">%1$s\n\nIf requested now, access starts %2$s, including during work and sleep. You can cancel before then. Website rules stay unchanged.</string>
+    <string name="app_block">Block now</string>
+    <string name="app_block_title">Block %1$s?</string>
+    <string name="app_block_message">This cancels any request and prevents access even through the window until the commitment ends.</string>
+    <string name="app_pending_time">%1$s\n%2$s</string>
+    <string name="app_cancel_title">Cancel access request for %1$s?</string>
+    <string name="app_cancel">Cancel request</string>
+    <string name="app_keep">Keep waiting</string>
     <string name="blocking_allow_only">Allow-only web: %1$d base names, %2$d granted, %3$d unallowed. Window %4$s. Waiting: %5$s</string>
     <string name="blocking_blocklist_mode">Web filter: blocklist mode (everything not blocked resolves).</string>
     <string name="blocking_directive_help">A name alone blocks it, now, for good. Or a directive: block X · unallow X · blockapp com.pkg · allow X (lands at the next window start, 8 h notice, never if a block rule matches) · allowapp com.pkg (same window; never for an app blocked for good) · cancel X · frp &lt;21-digit Google account ID&gt; (reset protection, set once)</string>
@@ -165,9 +188,9 @@
 
     <!-- setup -->
     <string name="setup_title">Set up FocusGuard</string>
-    <string name="setup_intro">FocusGuard blocks distractions with device-owner rights, filters the web, and tells you what to work on next. Once you commit, nothing can be relaxed from the phone until the end date you choose (3 days, a week, …).</string>
+    <string name="setup_intro">FocusGuard blocks distractions with device-owner rights, filters the web, and tells you what to work on next. Choose a commitment length. Emergency release takes 24 hours and can be cancelled during the wait.</string>
     <string name="setup_do_ok">Device owner: active</string>
-    <string name="setup_do_missing">Device owner: not active. On a computer with ADB run:\n\nadb shell dpm set-device-owner com.focusguard/.policy.GuardAdminReceiver\n\n(The phone must have no accounts added yet.) You can still try the app without it, but nothing will be enforced.</string>
+    <string name="setup_do_missing">Device owner: not active. Before adding accounts, use a paired Android wireless debugging shell on this phone:\n\ndpm set-device-owner com.focusguard/.policy.GuardAdminReceiver\n\nReopen this screen and check for “Device owner: active” before committing. Test mode does not enforce app restrictions.</string>
     <string name="setup_sleep">Sleep</string>
     <string name="setup_bedtime">Bedtime</string>
     <string name="setup_wake">Wake-up</string>
@@ -176,7 +199,7 @@
     <string name="setup_apps_summary">%1$d always blocked · %2$d blocked during work and sleep · %3$d allowed</string>
     <string name="setup_commit">Commit</string>
     <string name="setup_commit_confirm_title">Commit for %1$s?</string>
-    <string name="setup_commit_confirm_text">Until %1$s the blocking cannot be changed or removed from this phone. The only exits are a computer with ADB or a factory reset.</string>
+    <string name="setup_commit_confirm_text">Commit until %1$s. You cannot switch blocking off instantly during a commitment. Emergency release takes 24 hours and can be cancelled before the deadline.</string>
     <string name="setup_vpn_needed">Allow the VPN request to enable web filtering.</string>
     <string name="setup_notifications">Reminders need notification permission.</string>
     <string name="setup_escrow">Escrow: seal the reset-protection password</string>
