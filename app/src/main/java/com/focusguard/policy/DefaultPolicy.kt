@@ -82,6 +82,7 @@ object DefaultPolicy {
         "com.wolfram.android.alpha",
         "com.microsoft.office.onenote",
         "com.adobe.reader",
+        "com.intsig.camscanner",
         "org.geogebra.android",
         "com.anki.android", "com.ichi2.anki",
         "com.duolingo",
