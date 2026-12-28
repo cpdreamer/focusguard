@@ -4,8 +4,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.focusguard.core.Coordinator
 import com.focusguard.core.Escrow
+import com.focusguard.core.Graph
 import com.focusguard.data.Settings
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,6 +112,30 @@ class EmergencyReleaseTest {
         assertNull(settings.releaseAt())
         assertFalse(settings.isProvisioned())
         assertFalse(settings.isCommitmentActive(deadline))
+    }
+
+    @Test fun staleCancellationCannotInterruptOwnerRemoval() = runBlocking {
+        val start = Instant.now()
+        val due = start.plus(Duration.ofHours(24))
+        assertTrue(settings.startCommitment(start, week))
+        settings.setProvisioned(true)
+        settings.escrowPassword = "test-only"
+        assertTrue(settings.requestEmergencyRelease(start))
+        val lock = Mutex()
+        val coordinator = Coordinator(context, Graph.db, settings, Graph.policy, Graph.directives, lock)
+        val cancellation = lock.withLock {
+            // Simulate refresh at the deadline while the UI still sees a pre-deadline clock.
+            assertTrue(settings.isReleaseDue(due))
+            val tap = async(start = CoroutineStart.UNDISPATCHED) { coordinator.cancelEmergencyRelease() }
+            assertFalse(tap.isCompleted)
+            assertTrue(settings.finishRelease(due))
+            tap
+        }
+        assertFalse(cancellation.await())
+        assertFalse(coordinator.requestRelease())
+        assertFalse(Settings(context).isProvisioned())
+        assertNull(settings.releaseAt())
+        assertTrue(canView(due))
     }
 
     @Test fun completedReleaseRetiresPendingPasswordRequestBeforeNextCommitment() {

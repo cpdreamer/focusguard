@@ -50,10 +50,12 @@ class MainActivity : AppCompatActivity() {
         b.fab.setOnClickListener { startActivity(TaskEditActivity.intent(this, null)) }
         b.status.setOnClickListener { if (!Graph.settings.isProvisioned()) startActivity(Intent(this, SetupActivity::class.java)) }
         b.cancelRelease.setOnClickListener {
-            val cancelled = Graph.settings.cancelEmergencyRelease(Instant.now())
-            Ui.toast(this, if (cancelled) R.string.release_cancelled else R.string.release_changed)
-            renderStatus()
-            Graph.coordinator.refreshAsync("cancel-release")
+            lifecycleScope.launch {
+                val cancelled = Graph.coordinator.cancelEmergencyRelease()
+                Ui.toast(this@MainActivity, if (cancelled) R.string.release_cancelled else R.string.release_changed)
+                renderStatus()
+                Graph.coordinator.refreshAsync("cancel-release")
+            }
         }
 
         b.btnStart.setOnClickListener { Graph.coordinator.markStarted(); render(Graph.coordinator.state.value) }
@@ -169,9 +171,12 @@ class MainActivity : AppCompatActivity() {
             .setMessage(R.string.release_confirm_text)
             .setNegativeButton(R.string.action_cancel, null)
             .setPositiveButton(R.string.menu_release) { _, _ ->
-                if (Graph.settings.requestRelease(Instant.now())) {
-                    lifecycleScope.launch { Graph.coordinator.refresh("release"); finish() }
-                } else Ui.toast(this, R.string.locked_toast)
+                lifecycleScope.launch {
+                    if (Graph.coordinator.requestRelease()) {
+                        Graph.coordinator.refresh("release")
+                        finish()
+                    } else Ui.toast(this@MainActivity, R.string.locked_toast)
+                }
             }
             .show()
     }

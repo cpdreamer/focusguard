@@ -54,6 +54,7 @@ class Coordinator(
     private val settings: Settings,
     private val policy: PolicyController,
     private val directives: Directives,
+    private val lock: Mutex = Mutex(),
 ) {
     enum class Mode { SLEEP, WORK, FREE }
 
@@ -67,7 +68,6 @@ class Coordinator(
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val lock = Mutex()
     private val _state = MutableStateFlow<State?>(null)
     val state: StateFlow<State?> = _state
 
@@ -126,6 +126,16 @@ class Coordinator(
     }
 
     // ------------------------------------------------------------------ commitment / release
+
+    // Never erase or replace the deadline between the due check and irreversible owner removal.
+    suspend fun cancelEmergencyRelease(): Boolean = lock.withLock {
+        settings.cancelEmergencyRelease(Instant.now())
+    }
+
+    suspend fun requestRelease(force: Boolean = false): Boolean = lock.withLock {
+        if (!settings.isProvisioned() && !(force && policy.isDeviceOwner)) return@withLock false
+        settings.requestRelease(Instant.now(), force)
+    }
 
     private suspend fun handleCommitmentLifecycle(now: Instant) {
         if (settings.isReleaseDue(now)) {
