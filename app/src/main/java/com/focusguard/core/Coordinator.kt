@@ -135,7 +135,7 @@ class Coordinator(
             // Owner removal is irreversible. Finish cleanup even if the requesting activity rotates.
             if (!policy.isDeviceOwner) return withContext(NonCancellable + Dispatchers.IO) {
                 settings.managedPackages = emptySet()
-                settings.finishRelease(now)
+                val escrowReady = settings.finishRelease(now)
                 _state.value = null
                 alarms.cancel(AlarmReceiver.pendingIntent(context))
                 try {
@@ -151,6 +151,7 @@ class Coordinator(
                 for (worker in listOf(BlocklistUpdater::class.java, ConfigUpdater::class.java, PlanUpdater::class.java)) {
                     work.cancelAllWorkByTag(worker.name)
                 }
+                if (escrowReady) Escrow.onEmergencyRelease(context)
             }
             Log.e(TAG, "Still device owner; restore protection and retry release on next refresh")
         }

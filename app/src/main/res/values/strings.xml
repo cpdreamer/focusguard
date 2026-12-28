@@ -74,7 +74,7 @@
     <string name="menu_release">Release phone</string>
     <string name="menu_emergency">Emergency release (24 hours)</string>
     <string name="emergency_title">Release this phone in 24 hours?</string>
-    <string name="emergency_text">Blocking stays on during the wait. Cancel on the home screen before the deadline to keep your commitment.\n\nAfter 24 hours, FocusGuard automatically stops blocking and gives up Device Owner and its reset protection. No reset or escrow password is needed. Your data stays on the phone.\n\nSetting up Device Owner again may require a fresh setup. Release does not reveal the escrow password.</string>
+    <string name="emergency_text">Blocking stays on during the wait. Cancel on the home screen before the deadline to keep your commitment.\n\nAfter 24 hours, FocusGuard requests removal of its reset protection and releases Device Owner without wiping your data. Setting up Device Owner again may require a fresh setup.\n\nOnce release succeeds, open Escrow (reset password) to view your saved backup. Save and verify it off this phone before any reset or uninstall.</string>
     <string name="schedule_release">Start 24-hour wait</string>
     <string name="pending_release">Emergency release: %1$s. Cancel first to renew or extend.</string>
     <string name="release_due">Release due. Waiting for FocusGuard to finish.</string>
@@ -89,17 +89,17 @@
     <string name="escrow_no_token">; WARNING no GitHub token, a request would be silent</string>
     <string name="escrow_requested">Escrow: RELEASE REQUESTED — the password appears %1$s; menu › Escrow to cancel</string>
     <string name="escrow_revealed">Escrow: password available for %1$s (menu › Escrow)</string>
-    <string name="escrow_show">Account: %1$s\nPassword: %2$s</string>
+    <string name="escrow_show">Account: %1$s\nPassword: %2$s\n\nVerify that you can sign in on another device before resetting. Resetting or uninstalling erases this copy.</string>
     <string name="escrow_setup_title">Seal the escrow</string>
-    <string name="escrow_setup_text">Account and password of the reset-protection Google account, plus the GitHub token the phone uses to tell your coach. Once the commitment starts, the password comes back only %1$d h after a request (cancellable), or at the end. Burn the paper afterwards.</string>
+    <string name="escrow_setup_text">Enter the reset-protection Google account and password. The GitHub token for request alerts is optional.\n\nYou can view the password %1$d h after a separate request, when your commitment expires, or after a completed 24-hour emergency release. Keep an independent backup: a reset erases this copy.</string>
     <string name="escrow_hint_account">Escrow account e-mail</string>
     <string name="escrow_hint_password">Its password</string>
     <string name="escrow_hint_token">GitHub token (focusguard-phone)</string>
     <string name="escrow_seal">Seal</string>
-    <string name="escrow_sealed_toast">Sealed. Test the reset flow while you still hold the paper copy.</string>
+    <string name="escrow_sealed_toast">Saved. Verify sign-in on another device before committing.</string>
     <string name="escrow_setup_refused">Refused: commitment running, or password shorter than 8 characters</string>
     <string name="escrow_request_title">Ask for the reset password?</string>
-    <string name="escrow_request_text">It appears here in %1$d hours, not before. Your coach is notified now and will talk to you. You can cancel any time until then. Type the phrase to confirm.</string>
+    <string name="escrow_request_text">This requests the password in %1$d hours without releasing your phone. You can cancel before then. A completed emergency release or commitment expiry can make it available sooner. Type the phrase to confirm.</string>
     <string name="escrow_phrase">I WANT OUT</string>
     <string name="escrow_phrase_wrong">Phrase not typed exactly, nothing sent</string>
     <string name="escrow_request_button">Request</string>
@@ -156,7 +156,7 @@
     <string name="blocking_status">Device owner: %1$s · VPN filter: %2$s · Blocklist: %3$d domains</string>
     <string name="blocking_frp_off">Reset protection: NONE — a recovery-menu reset frees the phone. Arm it: frp &lt;21-digit account ID&gt;</string>
     <string name="blocking_frp_unsupported">Reset protection: UNSUPPORTED on this phone (no FRP partition) — a recovery-menu reset frees the phone; the arming directive is refused</string>
-    <string name="blocking_frp_on">Reset protection ARMED (account …%1$s · policy live: %2$s). A recovery-menu reset does not free this phone: it boots to a Google screen that accepts only the escrow account, whose password nobody has until the unlock date. Reset = no phone until then.</string>
+    <string name="blocking_frp_on">Reset protection configured (account …%1$s · policy live: %2$s). A reset may require this Google account and will erase the local escrow copy. Verify access independently before any reset.</string>
     <string name="blocking_stats">DNS queries: %1$d · blocked: %2$d</string>
     <string name="blocking_recent">Recently blocked: %1$s</string>
     <string name="blocking_none">none yet</string>
@@ -203,7 +203,7 @@
     <string name="setup_vpn_needed">Allow the VPN request to enable web filtering.</string>
     <string name="setup_notifications">Reminders need notification permission.</string>
     <string name="setup_escrow">Escrow: seal the reset-protection password</string>
-    <string name="setup_escrow_sealed">Escrow: sealed (tap to change before commit)</string>
+    <string name="setup_escrow_sealed">Edit saved escrow before committing</string>
     <string name="setup_test_only">Start without device owner (test mode)</string>
 
     <!-- review -->

@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  * The phone's own copy of the reset-protection escrow (account + password), with the slow door
  * the user chose (21 Nov 2026): `request` reveals the password [DELAY_HOURS] later, `cancel`
  * drops the request before that, and both post a GitHub issue on the repo so the coach is woken
- * by an automation and can talk. The password is also revealed when the commitment is over.
+ * by an automation and can talk. Expiry or a completed 24-hour release also allows viewing.
  * Setup (account, password, GitHub token) is possible only while no commitment is active.
  */
 object Escrow {
@@ -100,6 +100,11 @@ object Escrow {
             OneTimeWorkRequestBuilder<DueWorker>().setInitialDelay(DELAY_HOURS, TimeUnit.HOURS).build()
         )
         return at
+    }
+
+    fun onEmergencyRelease(context: Context) {
+        WorkManager.getInstance(context).cancelUniqueWork(DUE_WORK)
+        Reminders.showEscrowReady(context)
     }
 
     fun cancel(context: Context, now: Instant = Instant.now()): Boolean {

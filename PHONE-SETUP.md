@@ -1,4 +1,4 @@
-# FocusGuard 5.2 · Galaxy A33 · No computer
+# FocusGuard 5.3 · Galaxy A33 · No computer
 
 **Already signed into Google or WhatsApp? Don't reset again.** A phone with accounts may refuse Android's Device Owner command. Installing WhatsApp is not by itself the same as having an account listed.
 
@@ -50,13 +50,14 @@ The first command checks for a reset-protection partition. An empty result means
 
 1. Forget the Termux pairing under Wireless debugging, turn Wireless debugging off and uninstall Termux if used only for setup. Restore any installation security settings.
 2. Add your accounts back. Verify WhatsApp, calls, messages, authentication, banking and study apps. Install needed apps now. Restore your schedule and check the phone's automatic date and time.
-3. **Check recovery access.** A factory reset erases the old local escrow copy. Synced rules may still specify the previous Google reset-protection account. If you cannot independently recover that account, **do not commit**. Do not send passwords, recovery codes or pairing codes in chat.
+3. **Check recovery access.** A factory reset erases the old local escrow copy. Synced rules may still specify the previous Google reset-protection account. If you cannot independently recover that account, **do not commit**. In Setup, tap **Escrow: seal the reset-protection password** and save that account and its password privately. Verify the saved copy with **Escrow (reset password)**. Keep a separate secure backup including access to two-factor verification. Do not send passwords, recovery codes or pairing codes in chat.
 4. In FocusGuard review bedtime, wake time, planning time and the app list. Allow notifications and the local VPN. Use Settings → Apps → FocusGuard → Battery → Unrestricted if available. When ready, choose **Commit**, review the end date and confirm. Check Menu → Blocking for Device Owner, VPN, synced rules and reset-protection status. Verify essential services still work.
 
 ## 5. Requests and release
 
 - **App:** Menu → Blocking → Request app access → tap an eligible app → Request. Check the listed deadline; tap the pending entry to cancel. A grant includes work and sleep but doesn't open blocked websites. Permanent blocks aren't eligible.
 - **Website:** Blocking → + → enter `allow example.org` with the intended domain. A bare domain **blocks** it. Both queues use the next configured window start at least eight hours away.
-- **Full release:** Menu → Emergency release (24 hours) → Start 24-hour wait. Blocking stays on; cancel from Home before the deadline. Otherwise FocusGuard automatically drops Device Owner, restrictions and the VPN without erasing data or requiring a password. If powered off or Android delays execution, release runs on the next refresh. This doesn't reveal the escrow password. Re-enabling Device Owner requires provisioning again.
+- **Full release:** Menu → Emergency release (24 hours) → Start 24-hour wait. Blocking stays on; cancel from Home before the deadline. Otherwise FocusGuard asks Android to clear its reset policy, removes restrictions and the VPN, then drops Device Owner without wiping the phone. If powered off or Android delays execution, release runs on the next refresh. Re-enabling Device Owner requires provisioning again.
+- **After a completed 5.3 release:** open FocusGuard → Setup → **Escrow (reset password)** to view the saved password offline. Verify sign-in on another device before any reset or uninstall. The notification never contains the password. During a commitment, a separate password-only request takes 72 hours and can be cancelled independently.
 
 [Android Device Owner prerequisites](https://developer.android.com/work/dpc/dedicated-devices/cookbook) · [Google account removal](https://support.google.com/android/answer/7664951) · [WhatsApp backups](https://faq.whatsapp.com/481135090640375/) · [Android wireless pairing](https://developer.android.com/tools/adb#connect-to-a-device-over-wi-fi)

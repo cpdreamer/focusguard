@@ -122,9 +122,11 @@ Device Owner, restrictions, suspended apps, the commitment end date, tasks and t
 
 During a commitment, open FocusGuard → menu → **Emergency release (24 hours)** → **Start 24-hour wait**. The home screen shows the deadline and **Cancel emergency release**; the guard notification counts down. Repeating a request or rebooting does not restart the wait. Cancelling before the deadline keeps the commitment; a new request takes another full 24 hours.
 
-Blocking continues during the wait. If the commitment ends sooner, normal manual release is still available. At the deadline (or the next refresh if the phone is off or Android delays the alarm), FocusGuard automatically releases the phone, including its Device Owner and reset-protection policies. This keeps phone data intact but setting up Device Owner again may require a reset. The separate escrow password wait is not shortened.
+Blocking continues during the wait. If the commitment ends sooner, normal manual release is still available. At the deadline (or the next refresh if the phone is off or Android delays the alarm), FocusGuard requests removal of its reset policy and gives up Device Owner without erasing phone data. Owner removal alone does not confirm the phone cleared reset protection.
 
-After release, **Escrow (reset password)** on the setup screen lets you request, cancel, or view the password without recommitting. Until the original commitment end is verified, the app uses Android network time or checks the HTTPS date at `api.github.com` without sending account details. If time cannot be verified, reconnect to check again. Do not uninstall or clear app data if you rely on this local copy.
+For emergency releases requested on 5.3 or later, a successful release makes the saved password available offline in Setup → **Escrow (reset password)**. The notification contains no credentials. A separate password-only request takes 72 hours; cancelling the phone release does not cancel that request. Completing the phone release retires the pending password request. Normal commitment expiry still allows access.
+
+Forced early releases and older builds' pending releases retain their separate escrow deadlines, verified with network time. A new commitment does not override an earlier protected escrow lock. Always keep a separate recovery method: uninstalling, clearing data or resetting deletes the local copy.
 
 ### 5.1 ADB release (only if debugging is available)
 
@@ -144,12 +146,12 @@ The Settings reset entry is disabled during a commitment; a reset from the recov
 
 `frp <21-digit Google account ID>` (Blocking screen or `config/phone.txt`) sets a Factory Reset Protection policy: after an *untrusted* reset the phone refuses to finish setup until **that** account signs in. Your own Google account does not unlock it, and the escrow account does not have to be on the phone. Set once; it cannot be changed until the commitment ends, when it is cleared with the rest of the baseline (release, or recovery reset + escrow sign-in).
 
-1. Create an escrow Google account. Nobody who uses the phone knows its password: generate it, store it in the laptop time-lock and in one outside escrow (a letter-to-future-self e-mail dated at the unlock date), nowhere else. No recovery e-mail or phone that you control, otherwise "forgot password" is the exit.
+1. Use a dedicated Google account with a verified recovery method independent of this phone. Save its password privately in Setup → Escrow and keep an independent secure backup.
 2. Get its ID: signed in as the escrow account, open the People API explorer (`people.get`, `resourceName=people/me`, `personFields=metadata`) → `resourceName: "people/1xxxxxxxxxxxxxxxxxxxx"`; the 21 digits are the ID.
 3. Before provisioning, `adb shell getprop ro.frp.pst` must print a partition path: no FRP partition = no protection, the directive is refused and the Blocking screen says `Reset protection: UNSUPPORTED`. Then `frp 1xxxxxxxxxxxxxxxxxxxx`. The Blocking screen must show `Reset protection: account …xxxx · policy live: yes`.
-4. **Test it while you still hold the escrow password**: recovery reset → the welcome flow must demand the account → sign in with the escrow account → re-provision (1.4) → `frp` again. Only then seal the password away.
+4. **Verify you can sign in on a different device** including any second factor. Do not wipe a personal phone to test reset protection.
 
-Honest risks: lose both escrows and reset → phone unusable until Google's account recovery. Phones without Google Play services have no FRP agent and ignore the policy — step 4 is what tells you. The emulator cannot test this: the stock image has no FRP partition, the API throws `UnsupportedOperationException` (verified 19 Nov 2026, `FrpPolicyTest`), so only a real phone can.
+If you lose the account and reset, you may be locked out. Successful sign-in tests account access, not whether the phone enforces the policy. The stock emulator has no FRP partition and cannot verify this behavior.
 
 ### 5.3 Things that always work during a commitment
 

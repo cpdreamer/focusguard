@@ -135,14 +135,15 @@ class Settings(context: Context) {
     fun requestEmergencyRelease(now: Instant): Boolean {
         if (!isProvisioned() || !isCommitmentActive(now) || releaseAt() != null) return false
         val deadline = now.plus(Duration.ofHours(24))
-        prefs.edit().putLong(KEY_RELEASE_AT, deadline.toEpochMilli()).apply()
+        prefs.edit().putLong(KEY_RELEASE_AT, deadline.toEpochMilli())
+            .putBoolean(KEY_RELEASE_UNLOCKS_ESCROW, true).apply()
         return true
     }
 
     @Synchronized
     fun cancelEmergencyRelease(now: Instant): Boolean {
         if (releaseAt()?.isAfter(now) != true) return false
-        prefs.edit().remove(KEY_RELEASE_AT).apply()
+        prefs.edit().remove(KEY_RELEASE_AT).remove(KEY_RELEASE_UNLOCKS_ESCROW).apply()
         return true
     }
 
@@ -150,7 +151,8 @@ class Settings(context: Context) {
     @Synchronized
     fun requestRelease(now: Instant, force: Boolean = false): Boolean {
         if (!force && isCommitmentActive(now)) return false
-        prefs.edit().putLong(KEY_RELEASE_AT, now.toEpochMilli()).apply()
+        prefs.edit().putLong(KEY_RELEASE_AT, now.toEpochMilli())
+            .remove(KEY_RELEASE_UNLOCKS_ESCROW).apply()
         return true
     }
 
@@ -171,18 +173,25 @@ class Settings(context: Context) {
 
     fun escrowLocked(now: Instant): Boolean = isCommitmentActive(now) || needsEscrowTimeCheck
 
+    /** Called after Device Owner is gone. Returns whether to notify about the saved backup. */
     @Synchronized
-    fun finishRelease(now: Instant) {
-        // Dropping Device Owner early must not also shorten the separate password wait.
+    fun finishRelease(now: Instant): Boolean {
+        if (!isReleaseDue(now)) return false
+        // A forced release or an older build's request did not authorize password access.
+        val unlockEscrow = prefs.getBoolean(KEY_RELEASE_UNLOCKS_ESCROW, false) &&
+            escrowPassword.isNotEmpty() && !needsEscrowTimeCheck
         val edit = prefs.edit()
-        if (escrowPassword.isNotEmpty() && isCommitmentActive(now)) {
+        if (unlockEscrow) {
+            edit.remove(KEY_ESCROW_DUE)
+        } else if (escrowPassword.isNotEmpty() && isCommitmentActive(now)) {
             val end = maxOf(prefs.getLong(KEY_ESCROW_LOCK_END, -1), prefs.getLong(KEY_COMMIT_END, -1))
             edit.putLong(KEY_ESCROW_LOCK_END, end)
         }
         // Flush before the guard process can exit, so a later setup never replays this release.
         val saved = edit.remove(KEY_COMMIT_END).remove(KEY_COMMIT_START).remove(KEY_RELEASE_AT)
-            .putBoolean(KEY_PROVISIONED, false).commit()
+            .remove(KEY_RELEASE_UNLOCKS_ESCROW).putBoolean(KEY_PROVISIONED, false).commit()
         if (!saved) android.util.Log.e("Settings", "Failed to persist released state")
+        return saved && unlockEscrow
     }
 
     /** Minutes from midnight. Defaults: sleep 23:00 -> 07:00. */
@@ -278,6 +287,7 @@ class Settings(context: Context) {
         private const val KEY_COMMIT_START = "commit_start"
         private const val KEY_MANAGED = "managed_pkgs"
         private const val KEY_RELEASE_AT = "release_at"
+        private const val KEY_RELEASE_UNLOCKS_ESCROW = "release_unlocks_escrow"
         private const val KEY_BEDTIME = "bedtime"
         private const val KEY_WAKE = "wake"
         private const val KEY_PLANNING = "planning"

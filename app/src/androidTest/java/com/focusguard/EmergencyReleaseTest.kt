@@ -87,30 +87,67 @@ class EmergencyReleaseTest {
         assertTrue(settings.isReleaseDue(now))
     }
 
-    @Test fun releaseDoesNotShortenEscrowWaitOrCarryOverToNextCommitment() {
+    private fun canView(at: Instant, state: Settings = settings) = Escrow.revealed(
+        state.escrowPassword.isNotEmpty(), state.escrowDueMillis, at.toEpochMilli(), state.escrowLocked(at)
+    )
+
+    @Test fun savedBackupUnlocksOfflineOnlyOnceReleaseFinishes() {
+        commit()
+        settings.escrowPassword = "test-only"
+        assertTrue(settings.requestEmergencyRelease(now))
+        assertFalse(settings.finishRelease(deadline.minusMillis(1)))
+        assertFalse(canView(deadline.minusMillis(1)))
+        assertFalse(canView(deadline)) // Owner removal is still pending.
+        assertTrue(Settings(context).finishRelease(deadline))
+        val reloaded = Settings(context)
+        assertEquals(deadline, reloaded.escrowTime(deadline, null))
+        assertTrue(canView(deadline, reloaded))
+        assertNull(settings.releaseAt())
+        assertFalse(settings.isProvisioned())
+        assertFalse(settings.isCommitmentActive(deadline))
+    }
+
+    @Test fun completedReleaseRetiresPendingPasswordRequestBeforeNextCommitment() {
         commit()
         settings.escrowPassword = "test-only"
         val revealAt = now.plus(Duration.ofHours(72))
         settings.escrowDueMillis = revealAt.toEpochMilli()
         assertTrue(settings.requestEmergencyRelease(now))
-        settings.finishRelease(deadline)
-        assertNull(settings.releaseAt())
-        assertFalse(settings.isProvisioned())
-        assertFalse(settings.isCommitmentActive(deadline))
-        fun revealed(at: Instant) = Escrow.revealed(true, settings.escrowDueMillis, at.toEpochMilli(), settings.escrowLocked(at))
-        assertFalse(revealed(deadline))
-        assertTrue(revealed(revealAt))
-        settings.escrowTime(deadline, now.plus(week))
-        assertFalse(settings.escrowLocked(now.plus(week)))
+        assertTrue(settings.finishRelease(deadline))
+        assertTrue(canView(deadline))
+        assertEquals(-1L, settings.escrowDueMillis)
         assertTrue(settings.startCommitment(deadline, week))
+        assertFalse(canView(revealAt))
         assertFalse(settings.isReleaseDue(deadline))
     }
 
-    @Test fun earlyReleaseIgnoresUserClockForBothEscrowDeadlines() {
+    @Test fun cancellationKeepsIndependentPasswordDeadline() {
+        commit()
+        settings.escrowPassword = "test-only"
+        val revealAt = now.plus(Duration.ofHours(72))
+        settings.escrowDueMillis = revealAt.toEpochMilli()
+        assertTrue(settings.requestEmergencyRelease(now))
+        assertTrue(settings.cancelEmergencyRelease(deadline.minusMillis(1)))
+        assertFalse(settings.finishRelease(deadline))
+        assertFalse(canView(revealAt.minusMillis(1)))
+        assertTrue(canView(revealAt))
+    }
+
+    @Test fun noBackupDoesNotPreventReleaseOrReportAPassword() {
+        commit()
+        assertTrue(settings.requestEmergencyRelease(now))
+        assertFalse(settings.finishRelease(deadline))
+        assertFalse(settings.isProvisioned())
+        assertFalse(canView(deadline))
+    }
+
+    @Test fun forcedReleaseIgnoresUserClockForBothEscrowDeadlines() {
         commit()
         settings.escrowPassword = "test-only"
         settings.escrowDueMillis = now.plus(Duration.ofHours(72)).toEpochMilli()
-        settings.finishRelease(deadline)
+        assertTrue(settings.requestEmergencyRelease(now))
+        assertTrue(settings.requestRelease(now, force = true))
+        assertFalse(settings.finishRelease(deadline))
         val future = now.plus(week.multipliedBy(2))
         assertNull(settings.escrowTime(future, null))
         val checked = settings.escrowTime(future, deadline)!!

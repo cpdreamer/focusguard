@@ -1,6 +1,7 @@
 package com.focusguard.ui
 
 import android.app.Activity
+import android.text.InputType
 import android.view.WindowManager
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -80,8 +81,12 @@ object EscrowUi {
     private fun editDialog(a: Activity, onSealed: () -> Unit) {
         val pad = (16 * a.resources.displayMetrics.density).toInt()
         val account = EditText(a).apply { hint = a.getString(R.string.escrow_hint_account); setText(Graph.settings.escrowAccount) }
-        val password = EditText(a).apply { hint = a.getString(R.string.escrow_hint_password) }
-        val token = EditText(a).apply { hint = a.getString(R.string.escrow_hint_token) }
+        fun secretField(label: Int) = EditText(a).apply {
+            hint = a.getString(label)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        val password = secretField(R.string.escrow_hint_password)
+        val token = secretField(R.string.escrow_hint_token)
         val box = LinearLayout(a).apply {
             orientation = LinearLayout.VERTICAL; setPadding(pad, pad / 2, pad, 0)
             addView(account); addView(password); addView(token)
@@ -96,6 +101,9 @@ object EscrowUi {
                 Ui.toast(a, if (ok) R.string.escrow_sealed_toast else R.string.escrow_setup_refused)
                 if (ok) onSealed()
             }
-            .show()
+            .create().apply {
+                window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                show()
+            }
     }
 }
