@@ -50,3 +50,5 @@ allow slack-edge.com
 allow slack-msgs.com
 allow slack-files.com
 allow slack-imgs.com
+allow slack-core.com
+allow slack-redir.net
