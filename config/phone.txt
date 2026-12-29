@@ -44,3 +44,9 @@ allow geolocation.onetrust.com
 allow ets2-org.my.site.com
 allow ets2-org.my.salesforce-scrt.com
 allow ets.custhelp.com
+# Slack web sign-in, messaging and attachments
+allow slack.com
+allow slack-edge.com
+allow slack-msgs.com
+allow slack-files.com
+allow slack-imgs.com
