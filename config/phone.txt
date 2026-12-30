@@ -52,3 +52,6 @@ allow slack-files.com
 allow slack-imgs.com
 allow slack-core.com
 allow slack-redir.net
+# 2026-12-31 user request: Wikipedia (already in the built-in list; re-requested in case it was removed on the phone)
+allow wikipedia.org
+allow wikimedia.org
