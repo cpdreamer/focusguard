@@ -55,3 +55,5 @@ allow slack-redir.net
 # 2026-12-31 user request: Wikipedia (already in the built-in list; re-requested in case it was removed on the phone)
 allow wikipedia.org
 allow wikimedia.org
+# wikipedia.fr: Wikimedia France search portal, separate from fr.wikipedia.org
+allow wikipedia.fr
