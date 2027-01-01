@@ -77,3 +77,11 @@ allow ets.custhelp.com
 # 2027-01-01 user request: Harvard applicant portal (Slate by Technolutions: email links, scripts, styles)
 allow harvard.edu
 allow technolutions.net
+# 2027-01-01 user request: application fee payments (Flywire card form and fraud check; MIT's Slate portal: Stripe, or CyberSource/TouchNet/CASHNet)
+allow flywire.com
+allow siftscience.com
+allow stripe.com
+allow stripe.network
+allow stripecdn.com
+allow cybersource.com
+allow touchnet.com
