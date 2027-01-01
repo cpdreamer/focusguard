@@ -57,3 +57,6 @@ allow wikipedia.org
 allow wikimedia.org
 # wikipedia.fr: Wikimedia France search portal, separate from fr.wikipedia.org
 allow wikipedia.fr
+# 2027-01-01 user request: Harvard applicant portal (Slate by Technolutions: email links, scripts, styles)
+allow harvard.edu
+allow technolutions.net

@@ -74,3 +74,6 @@ allow geolocation.onetrust.com
 allow ets2-org.my.site.com
 allow ets2-org.my.salesforce-scrt.com
 allow ets.custhelp.com
+# 2027-01-01 user request: Harvard applicant portal (Slate by Technolutions: email links, scripts, styles)
+allow harvard.edu
+allow technolutions.net
