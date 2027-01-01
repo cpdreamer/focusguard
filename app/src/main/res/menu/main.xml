@@ -6,5 +6,6 @@
     <item android:id="@+id/menu_settings" android:title="@string/menu_settings" />
     <item android:id="@+id/menu_escrow" android:title="@string/menu_escrow" />
     <item android:id="@+id/menu_renew" android:title="@string/menu_renew" />
+    <item android:id="@+id/menu_emergency" android:title="@string/menu_emergency" />
     <item android:id="@+id/menu_release" android:title="@string/menu_release" />
 </menu>

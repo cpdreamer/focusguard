@@ -247,6 +247,12 @@ class PolicyController(private val context: Context) {
     fun isInstalled(pkg: String): Boolean =
         runCatching { pm.getApplicationInfo(pkg, 0); true }.getOrDefault(false)
 
+    fun installedApp(pkg: String): InstalledApp? = try {
+        toInstalled(pm.getApplicationInfo(pkg, 0), browserPackages())
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    }
+
     fun isSystemApp(pkg: String): Boolean =
         runCatching { (pm.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM) != 0 }
             .getOrDefault(false)
@@ -287,7 +293,10 @@ class PolicyController(private val context: Context) {
      * list, caught by a name hint or a blocked category. "Installed after the commitment" alone is not
      * for good: that is what `allowapp` is for.
      */
-    fun blockedForGood(app: InstalledApp, userRule: BlockMode?): Boolean {
+    fun canRequest(app: InstalledApp, userRule: BlockMode?): Boolean =
+        userRule != BlockMode.ALWAYS && !blockedForGood(app, null)
+
+    private fun blockedForGood(app: InstalledApp, userRule: BlockMode?): Boolean {
         if (userRule != null) return userRule == BlockMode.ALWAYS
         if (app.isBrowser && app.packageName !in DefaultPolicy.alwaysAllow) return true
         return DefaultPolicy.decide(app.packageName, null, app.isSystem, app.category, installedAfterCommitment = false) == BlockMode.ALWAYS

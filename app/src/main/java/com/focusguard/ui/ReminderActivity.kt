@@ -33,6 +33,9 @@ class ReminderActivity : AppCompatActivity() {
             // Slot changed between the alarm and now; nothing to show.
             finish(); return
         }
+        lifecycleScope.launch {
+            Graph.coordinator.state.collect { if (it == null) finish() }
+        }
         b.title.text = a.task.title
         b.subject.text = a.task.subject
         b.until.text = a.untilText(this)

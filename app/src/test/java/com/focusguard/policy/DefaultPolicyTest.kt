@@ -20,6 +20,15 @@ class DefaultPolicyTest {
     }
 
     @Test
+    fun `CamScanner is allowed during work and sleep unless explicitly blocked`() {
+        val pkg = "com.intsig.camscanner"
+        assertEquals(BlockMode.ALLOW, decide(pkg))
+        assertEquals(BlockMode.ALLOW, decide(pkg, afterCommitment = true))
+        assertEquals(BlockMode.ALWAYS, decide(pkg, user = BlockMode.ALWAYS))
+        assertEquals(BlockMode.FOCUS_ONLY, decide("$pkg.other"))
+    }
+
+    @Test
     fun `known distractions are always blocked even if the user could install them later`() {
         for (p in listOf(
             "com.google.android.youtube", "com.zhiliaoapp.musically", "com.instagram.android", "com.snapchat.android",

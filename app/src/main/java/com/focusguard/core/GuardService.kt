@@ -47,6 +47,10 @@ class GuardService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!Graph.settings.isProvisioned()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         Graph.coordinator.refreshAsync("service-start")
         return START_STICKY
     }
@@ -106,6 +110,14 @@ class GuardService : Service() {
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
+            Graph.settings.releaseAt()?.let { deadline ->
+                if (deadline.toEpochMilli() > System.currentTimeMillis()) {
+                    b.setSubText(context.getString(R.string.release_countdown))
+                        .setWhen(deadline.toEpochMilli())
+                        .setUsesChronometer(true)
+                        .setChronometerCountDown(true)
+                }
+            }
             if (current != null) {
                 b.addAction(action(context, R.string.action_done, ActionReceiver.ACTION_DONE, current.task.id))
                 b.addAction(action(context, R.string.action_skip, ActionReceiver.ACTION_SKIP, current.task.id))

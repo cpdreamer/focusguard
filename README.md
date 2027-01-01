@@ -6,7 +6,7 @@ One local Android app (Galaxy A33 / Android 12+) that combines:
 - an **unbypassable app blocker** — Device Owner mode suspends distraction apps (YouTube, TikTok, Instagram, Reddit, X, Twitch, Netflix, Telegram, Pinterest/Tumblr/Imgur/9GAG, dating, live-streaming, manga/fan-fiction readers, Samsung Free/TV Plus, other browsers, games, torrent clients and pirate media centres, gambling/betting, game launchers, shopping-feed and news-feed apps, VPN/proxy tools, AI companion / roleplay / "uncensored" generator apps (Character.AI, Replika, Chai…) — AI assistants other than Devin (ChatGPT, Gemini, Claude, Copilot, Perplexity, Le Chat) are not pre-allowed since 19 Nov 2026: unreachable in allow-only mode, admitted only by an `allow`/`allowapp` request in the window; anything installed after activation is suspended unless it is a known-safe type), disables safe mode, the Settings factory-reset entry, uninstall, user switching, unknown-source installs, other VPNs and Private DNS;
 - a **DNS filtering VPN** — always-on, forwards to CleanBrowsing Family (proxy/anonymizer category blocked upstream; Cloudflare Families as fallback) plus built-in and downloaded blocklists (adult/soft-adult, anti-piracy streaming and torrents, gambling, DoH/VPN/proxy bypass — seven maintained sources, ~1.1M domains, refreshed every 6 h, plus our own block-only `lists/extra-block.txt`), web proxies / unblockers / translate-cache-archive re-hosting / remote browsers / cloud PCs / downloaders / alternative frontends (~500 hosts), built-in names for social, pirate movie/anime/sports streaming, torrent, gambling, browser-game portals, meme/gossip feeds, image boards, shopping feeds and AI companion / NSFW image-video generator / deepfake sites (Character.AI, Janitor AI, CrushOn, Candy.ai, Civitai, Perchance, nudify/undress tools…), and a domain-keyword heuristic for unknown mirrors; SafeSearch forced; YouTube media hosts blocked (so Discord Watch Together shows no video);
 - a **managed Chrome policy** — incognito off, Secure DNS off, Google/Bing/DDG/Yandex image and video search pages blocked by URL pattern, Google Lens, translate/cache/archive proxies blocked;
-- a **commitment of a chosen length** (days + hours, typed at every commit and renewal, no floor and no cap) — nothing can be relaxed from the phone until it ends; then the app offers Renew / adjust rules / release phone.
+- a **commitment of a chosen length** (days + hours, no floor or cap) — in-app emergency release takes 24 hours. After expiry the app offers Renew / adjust rules / release phone.
 
 ### v4: allow-only web, tighten any time, loosen only in the morning window
 
@@ -36,7 +36,7 @@ No root, no bootloader unlock, no custom ROM, no TLS interception. Runs fully of
 
 ## 1. Install (one-time, ~1 hour)
 
-Device Owner can only be set on a phone with **no accounts**. That means one factory reset. Do not skip the backup checks.
+For [phone-only setup, existing accounts and APK updates](PHONE-SETUP.md), follow the Galaxy guide. Device Owner provisioning requires a phone with **no accounts**. A reset isn't necessarily required. Do not skip the backup checks.
 
 ### 1.1 Backup — verify each line before resetting
 
@@ -100,13 +100,13 @@ Optional: reinstall FocusGuard later without losing anything (`adb install -r`);
 
 ## 3. When the commitment ends
 
-A notification says "Commitment done". **Blocking stays on** until you decide. Menu → **Renew** (pick the length; repeatable), **Settings** (adjust rules), or **Release phone**. During an active commitment those menu entries are hidden.
+A notification says "Commitment done". Blocking continues until a scheduled or manual release. Menu → **Renew** (pick the length; repeatable), **Settings** (adjust rules), or **Release phone**. Cancel any scheduled release before extending or renewing.
 
 ---
 
-## 4. Updating during a commitment
+## 4. Updating in place
 
-A new APK is installed in place, without releasing:
+Current policy disables USB debugging and blocks unknown-source installs during a commitment. After expiry, open a same-signer APK on the phone and choose **Update** before renewing. You do not have to release Device Owner to update. On a test device with ADB available:
 
 ```bash
 adb install -r FocusGuard.apk
@@ -118,7 +118,17 @@ Device Owner, restrictions, suspended apps, the commitment end date, tasks and t
 
 ## 5. Recovery
 
-### 5.1 ADB release (intended exit, phone stays intact)
+### Emergency release (no wipe)
+
+During a commitment, open FocusGuard → menu → **Emergency release (24 hours)** → **Start 24-hour wait**. The home screen shows the deadline and **Cancel emergency release**; the guard notification counts down. Repeating a request or rebooting does not restart the wait. Cancelling before the deadline keeps the commitment; a new request takes another full 24 hours.
+
+Blocking continues during the wait. If the commitment ends sooner, normal manual release is still available. At the deadline (or the next refresh if the phone is off or Android delays the alarm), FocusGuard requests removal of its reset policy and gives up Device Owner without erasing phone data. Owner removal alone does not confirm the phone cleared reset protection.
+
+For emergency releases requested on 5.3 or later, a successful release makes the saved password available offline in Setup → **Escrow (reset password)**. The notification contains no credentials. A separate password-only request takes 72 hours; cancelling the phone release does not cancel that request. Completing the phone release retires the pending password request. Normal commitment expiry still allows access.
+
+Forced early releases and older builds' pending releases retain their separate escrow deadlines, verified with network time. A new commitment does not override an earlier protected escrow lock. Always keep a separate recovery method: uninstalling, clearing data or resetting deletes the local copy.
+
+### 5.1 ADB release (only if debugging is available)
 
 Needs a computer, USB cable, the phone unlocked and USB debugging enabled:
 
@@ -136,12 +146,12 @@ The Settings reset entry is disabled during a commitment; a reset from the recov
 
 `frp <21-digit Google account ID>` (Blocking screen or `config/phone.txt`) sets a Factory Reset Protection policy: after an *untrusted* reset the phone refuses to finish setup until **that** account signs in. Your own Google account does not unlock it, and the escrow account does not have to be on the phone. Set once; it cannot be changed until the commitment ends, when it is cleared with the rest of the baseline (release, or recovery reset + escrow sign-in).
 
-1. Create an escrow Google account. Nobody who uses the phone knows its password: generate it, store it in the laptop time-lock and in one outside escrow (a letter-to-future-self e-mail dated at the unlock date), nowhere else. No recovery e-mail or phone that you control, otherwise "forgot password" is the exit.
+1. Use a dedicated Google account with a verified recovery method independent of this phone. Save its password privately in Setup → Escrow and keep an independent secure backup.
 2. Get its ID: signed in as the escrow account, open the People API explorer (`people.get`, `resourceName=people/me`, `personFields=metadata`) → `resourceName: "people/1xxxxxxxxxxxxxxxxxxxx"`; the 21 digits are the ID.
 3. Before provisioning, `adb shell getprop ro.frp.pst` must print a partition path: no FRP partition = no protection, the directive is refused and the Blocking screen says `Reset protection: UNSUPPORTED`. Then `frp 1xxxxxxxxxxxxxxxxxxxx`. The Blocking screen must show `Reset protection: account …xxxx · policy live: yes`.
-4. **Test it while you still hold the escrow password**: recovery reset → the welcome flow must demand the account → sign in with the escrow account → re-provision (1.4) → `frp` again. Only then seal the password away.
+4. **Verify you can sign in on a different device** including any second factor. Do not wipe a personal phone to test reset protection.
 
-Honest risks: lose both escrows and reset → phone unusable until Google's account recovery. Phones without Google Play services have no FRP agent and ignore the policy — step 4 is what tells you. The emulator cannot test this: the stock image has no FRP partition, the API throws `UnsupportedOperationException` (verified 19 Nov 2026, `FrpPolicyTest`), so only a real phone can.
+If you lose the account and reset, you may be locked out. Successful sign-in tests account access, not whether the phone enforces the policy. The stock emulator has no FRP partition and cannot verify this behavior.
 
 ### 5.3 Things that always work during a commitment
 

@@ -7,7 +7,6 @@ import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.time.Instant
 
 /**
  * The deliberate emergency exit. Protected in the manifest by `android.permission.DUMP`,
@@ -25,7 +24,7 @@ class AdbReleaseReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                Graph.settings.requestRelease(Instant.now(), force = true)
+                Graph.coordinator.requestRelease(force = true)
                 Graph.coordinator.refresh("adb-release")
             } finally {
                 pending.finish()

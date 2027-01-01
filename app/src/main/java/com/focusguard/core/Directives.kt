@@ -1,6 +1,8 @@
 package com.focusguard.core
 
 import com.focusguard.net.DomainFilter
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 
 /**
@@ -40,6 +42,8 @@ data class RuleBook(
  * an app: `blockapp com.android.chrome`, permanent like every app block).
  */
 class Directives(private val store: Store) {
+    // UI, remote sync and the alarm all read and replace the same rule book.
+    private val lock = Mutex()
 
     interface Store {
         var rules: RuleBook
@@ -55,6 +59,8 @@ class Directives(private val store: Store) {
         /** What `allowapp` may do with this package. */
         suspend fun appState(packageName: String): AppState
 
+        suspend fun clearFocusRule(packageName: String)
+
         /** Google account ID the reset protection is locked to, null if none yet. */
         val frpAccount: String?
 
@@ -62,13 +68,20 @@ class Directives(private val store: Store) {
         suspend fun setFrpAccount(accountId: String): Boolean
     }
 
-    enum class AppState { NOT_INSTALLED, BLOCKED_FOR_GOOD, REQUESTABLE }
+    enum class AppState { NOT_INSTALLED, BLOCKED_FOR_GOOD, REQUESTABLE, FOCUS_RULE }
 
     data class Result(val ok: Boolean, val message: String) {
         override fun toString() = (if (ok) "ok: " else "refused: ") + message
     }
 
-    suspend fun apply(line: String, now: Instant): Result {
+    suspend fun cancelApp(pkg: String): Result = lock.withLock {
+        val r = store.rules
+        if (pkg !in r.pendingApps) return Result(false, "$pkg is not waiting")
+        store.rules = r.copy(pendingApps = r.pendingApps - pkg)
+        Result(true, "$pkg no longer waiting")
+    }
+
+    suspend fun apply(line: String, now: Instant): Result = lock.withLock {
         val trimmed = line.trim()
         if (trimmed.isEmpty() || trimmed.startsWith("#")) return Result(true, "ignored")
         val sp = trimmed.indexOf(' ')
@@ -121,11 +134,11 @@ class Directives(private val store: Store) {
             "allowapp" -> {
                 val r = store.rules
                 if (!PACKAGE.matches(arg)) Result(false, "allowapp needs a package name, e.g. com.fabernovel.ratp")
-                else when (store.appState(arg)) {
+                else when (val state = store.appState(arg)) {
                     AppState.NOT_INSTALLED -> Result(false, "$arg is not installed")
                     AppState.BLOCKED_FOR_GOOD -> Result(false, "$arg is blocked for good; that is final")
-                    AppState.REQUESTABLE -> when {
-                        arg in r.grantedApps -> Result(false, "$arg is already allowed")
+                    AppState.REQUESTABLE, AppState.FOCUS_RULE -> when {
+                        arg in r.grantedApps && state != AppState.FOCUS_RULE -> Result(false, "$arg is already allowed")
                         arg in r.pendingApps -> Result(false, "$arg already waiting (lands ${Instant.ofEpochMilli(r.pendingApps.getValue(arg))})")
                         r.pendingApps.size >= MAX_PENDING -> Result(false, "already $MAX_PENDING apps waiting")
                         else -> {
@@ -153,13 +166,23 @@ class Directives(private val store: Store) {
     }
 
     /** Grants every pending request (hosts and apps) whose window start has come. Returns what landed or was dropped. */
-    suspend fun promote(now: Instant): List<String> {
+    suspend fun promote(now: Instant): List<String> = lock.withLock {
         val r = store.rules
         val due = r.pending.filterValues { it <= now.toEpochMilli() }.keys
         val dueApps = r.pendingApps.filterValues { it <= now.toEpochMilli() }.keys
         if (due.isEmpty() && dueApps.isEmpty()) return emptyList()
         val landed = due.filter { !store.blockedRegardless(it) }.toSet()
-        val landedApps = dueApps.filter { store.appState(it) == AppState.REQUESTABLE }.toSet()
+        val landedApps = dueApps.filter {
+            when (store.appState(it)) {
+                AppState.FOCUS_RULE -> {
+                    // A manual focus rule takes precedence over a grant until its window.
+                    store.clearFocusRule(it)
+                    true
+                }
+                AppState.REQUESTABLE -> true
+                else -> false
+            }
+        }.toSet()
         store.rules = r.copy(
             granted = r.granted + landed,
             unallowed = r.unallowed - landed,

@@ -22,6 +22,7 @@ private fun BroadcastReceiver.async(block: suspend () -> Unit) {
 /** Fired by our own exact alarms at every planned boundary. */
 class AlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (!Graph.settings.isProvisioned()) return
         GuardService.start(context)
         async { Graph.coordinator.refresh("alarm") }
     }

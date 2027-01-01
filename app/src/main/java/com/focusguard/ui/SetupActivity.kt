@@ -57,6 +57,7 @@ class SetupActivity : AppCompatActivity() {
         b.planning.setOnClickListener { Ui.pickTime(this, R.string.setup_planning, s.planningMinute) { s.planningMinute = it; renderTimes() } }
         b.commit.setOnClickListener { onCommit() }
         b.escrow.setOnClickListener { EscrowUi.setupDialog(this) { renderEscrow() } }
+        b.viewEscrow.setOnClickListener { EscrowUi.open(this) }
         b.testOnly.setOnClickListener { confirmCommit(testMode = true) }
         b.permHint.setOnClickListener { requestMissingPermissions() }
         renderTimes()
@@ -64,6 +65,7 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun renderEscrow() {
+        b.viewEscrow.visibility = if (com.focusguard.core.Escrow.isSealed) View.VISIBLE else View.GONE
         b.escrow.text = getString(if (com.focusguard.core.Escrow.isSealed) R.string.setup_escrow_sealed else R.string.setup_escrow)
     }
 
@@ -71,6 +73,7 @@ class SetupActivity : AppCompatActivity() {
         super.onResume()
         if (Graph.settings.isProvisioned()) { finish(); return }
         val owner = Graph.policy.isDeviceOwner
+        b.commit.isEnabled = owner
         b.doStatus.text = getString(if (owner) R.string.setup_do_ok else R.string.setup_do_missing)
         b.doStatus.setTextColor(getColor(if (owner) R.color.primary else R.color.warn))
         b.testOnly.visibility = if (owner) View.GONE else View.VISIBLE
@@ -107,7 +110,8 @@ class SetupActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ permissions
 
     private fun notificationsGranted(): Boolean =
-        ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        android.os.Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun vpnPrepared(): Boolean = VpnService.prepare(this) == null
 
@@ -153,8 +157,15 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun commit(testMode: Boolean, duration: Duration) {
+        if (!testMode && !Graph.policy.isDeviceOwner) {
+            Ui.toast(this, R.string.setup_do_missing)
+            return
+        }
         val s = Graph.settings
-        s.startCommitment(Instant.now(), duration)
+        if (!s.startCommitment(Instant.now(), duration)) {
+            Ui.toast(this, R.string.release_changed)
+            return
+        }
         s.setProvisioned(true)
         if (!testMode) {
             Graph.policy.applyBaseline()
